@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppSidebar } from '../components/layout/AppSidebar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Topbar } from '../components/layout/Topbar'
@@ -31,7 +31,10 @@ function loadPreferences(): UserPreferences {
 export default function App() {
   const [view, setView] = useState<View>('dashboard')
   const [mobileNav, setMobileNav] = useState(false)
-  const [overlayViewport, setOverlayViewport] = useState(() => window.matchMedia('(max-width: 1120px)').matches)
+  const [overlayViewport, setOverlayViewport] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  const focusPage = useRef(false)
   const initialBoard = loadBoard({
     tasks: hydrateTasks(initialTasks),
     sprints: defaultSprints,
@@ -49,6 +52,10 @@ export default function App() {
   const [boardClassification, setBoardClassification] = useState<TaskClassification | 'Todas'>('Todas')
 
   useLayoutEffect(() => {
+    if (workspaceRef.current) workspaceRef.current.inert = mobileNav
+  }, [mobileNav])
+
+  useLayoutEffect(() => {
     localStorage.setItem('symos-preferences', JSON.stringify(preferences))
     const root = document.documentElement
     root.dataset.accent = preferences.accent
@@ -57,16 +64,23 @@ export default function App() {
     root.dataset.motion = preferences.motion
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
       'content',
-      preferences.theme === 'dark' ? '#141416' : '#f2f5f4',
+      preferences.theme === 'dark' ? '#111720' : '#f3f6f8',
     )
   }, [preferences])
 
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 1120px)')
+    const query = window.matchMedia('(max-width: 900px)')
     const update = () => { setOverlayViewport(query.matches); setMobileNav(false) }
     query.addEventListener('change', update)
     return () => query.removeEventListener('change', update)
   }, [])
+
+  useLayoutEffect(() => {
+    if (!focusPage.current) return
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+    mainRef.current?.querySelector('h1')?.focus({ preventScroll: true })
+    focusPage.current = false
+  }, [view])
 
   useEffect(() => { saveBoard({ tasks, sprints, gates: boardGates }) }, [tasks, sprints, boardGates])
   useEffect(() => { localStorage.setItem('symos-documents-done', JSON.stringify(doneDocuments)) }, [doneDocuments])
@@ -80,18 +94,13 @@ export default function App() {
   }
 
   const navigate = (nextView: View) => {
+    setMobileNav(false)
     if (nextView === view) {
-      setMobileNav(false)
+      requestAnimationFrame(() => mainRef.current?.querySelector('h1')?.focus())
       return
     }
-
-    const commitNavigation = () => {
-      setView(nextView)
-      setMobileNav(false)
-      document.querySelector('main')?.scrollTo({ top: 0, behavior: 'instant' })
-    }
-
-    commitNavigation()
+    focusPage.current = true
+    setView(nextView)
   }
 
   const updateTask = (task: Task) => {
@@ -113,11 +122,6 @@ export default function App() {
     window.setTimeout(() => setToast(''), 2800)
   }
 
-  const primaryAction = () => {
-    if (view === 'dashboard') navigate('board')
-    else if (view === 'board') document.querySelector<HTMLButtonElement>('[data-create-task]')?.click()
-  }
-
   const openBoardWithClassification = (classification: TaskClassification) => {
     setBoardClassification(classification)
     navigate('board')
@@ -127,17 +131,21 @@ export default function App() {
 
   const sidebarOpen = overlayViewport ? mobileNav : preferences.sidebarExpanded
   const toggleSidebar = () => overlayViewport ? setMobileNav(open => !open) : updatePreferences({ sidebarExpanded: !preferences.sidebarExpanded })
+  const closeMobileSidebar = () => {
+    setMobileNav(false)
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.menu-button')?.focus())
+  }
 
   return <div className={`app-shell ${sidebarOpen && !overlayViewport ? 'sidebar-expanded' : ''}`}>
-    <AppSidebar view={view} open={sidebarOpen} overlay={overlayViewport} navigate={navigate} close={() => setMobileNav(false)} />
-    <div className="workspace">
-      <Topbar openMenu={toggleSidebar} menuOpen={sidebarOpen} />
-      <main><div className="page-transition" key={view}>
-          <PageHeader view={view} onAction={view === 'dashboard' || view === 'board' ? primaryAction : undefined} />
-          {view === 'dashboard' && <DashboardPage tasks={tasks} gates={boardGates} documentsDone={doneDocuments.length} hours={actualHours} navigate={navigate} openBoardWithClassification={openBoardWithClassification} />}
+    <AppSidebar view={view} open={sidebarOpen} overlay={overlayViewport} navigate={navigate} close={closeMobileSidebar} />
+    <div className="workspace" ref={workspaceRef}>
+      <Topbar openMenu={toggleSidebar} menuOpen={sidebarOpen} isOverlay={overlayViewport} navigate={navigate} />
+      <main ref={mainRef} aria-labelledby="page-title"><div className="page-transition" key={view}>
+          <PageHeader view={view} onAction={view === 'dashboard' ? () => navigate('board') : undefined} />
+          {view === 'dashboard' && <DashboardPage tasks={tasks} gates={boardGates} documentsDone={doneDocuments} hours={actualHours} navigate={navigate} openBoardWithClassification={openBoardWithClassification} />}
           {view === 'board' && <BoardPage tasks={tasks} sprints={sprints} gates={boardGates} initialClassification={boardClassification} select={setSelectedTask} setTasks={setTasks} setSprints={setSprints} setGates={setBoardGates} notify={notify} />}
           {view === 'gates' && <GatesPage tasks={tasks} gates={boardGates} doneDocuments={doneDocuments} />}
-          {view === 'schedule' && <SchedulePage tasks={tasks} gates={boardGates} sprints={sprints} />}
+          {view === 'schedule' && <SchedulePage tasks={tasks} gates={boardGates} sprints={sprints} doneDocuments={doneDocuments} />}
           {view === 'risks' && <RisksPage />}
           {view === 'documents' && <DocumentsPage gates={boardGates} done={doneDocuments} setDone={setDoneDocuments} />}
           {view === 'hours' && <HoursPage actual={actualHours} setActual={setActualHours} />}
@@ -147,6 +155,6 @@ export default function App() {
       </main>
     </div>
     {selectedTask && <TaskDrawer task={selectedTask} gates={boardGates} sprints={sprints} close={closeSelectedTask} save={updateTask} />}
-    {toast && <div className="toast"><Check size={18} /><span>{toast}</span></div>}
+    {toast && <div className="toast" role="status"><Check size={18} /><span>{toast}</span></div>}
   </div>
 }

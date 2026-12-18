@@ -2,9 +2,38 @@ import { Activity, CircleGauge, Clock3 } from 'lucide-react'
 import { weeks } from '../data'
 import { Metric } from '../components/ui'
 
-export function HoursPage({ actual, setActual }: { actual: number[]; setActual: (hours: number[]) => void }) {
-  const planned = weeks.reduce((sum, week) => sum + week[2], 0)
-  const used = actual.reduce((sum, value) => sum + value, 0)
+const numberLabel = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+const formatHours = (value: number) => `${numberLabel.format(value)} h`
+
+export function HoursPage({ actual, setActual }: { actual: number[]; setActual: (actual: number[]) => void }) {
+  const planned = weeks.reduce((total, [, , hours]) => total + hours, 0)
+  const used = actual.reduce((total, hours) => total + hours, 0)
   const balance = planned - used
-  return <div className="page-stack hours-page"><section className="metric-grid metric-grid-three"><Metric icon={Clock3} label="Horas contratadas" value={`${planned}h`} note="Limite da proposta" /><Metric icon={Activity} label="Horas realizadas" value={`${used}h`} note={`${Math.round(used / planned * 100)}% consumido`} tone="success" /><Metric icon={CircleGauge} label="Saldo projetado" value={`${balance}h`} note={balance >= 0 ? 'Operação dentro do plano' : 'Consumo acima do plano'} tone={balance >= 0 ? 'violet' : 'danger'} /></section><section className="card hours-workspace"><header><div><h2>Planejado × realizado</h2></div><div className="chart-legend"><span><i />Planejado</span><span><i />Realizado</span></div></header><div className="hours-chart" aria-label="Gráfico de horas planejadas e realizadas">{weeks.map((week, index) => <div className="week-bar" key={week[0]}><div className="bar-values"><small>{actual[index] || ''}</small><div><i style={{ height: `${week[2] * 21}px` }} /><b style={{ height: `${actual[index] * 21}px` }} /></div></div><span>{week[0]}<small>{week[1]}</small></span></div>)}</div><div className="hours-entry"><h3>Lançamento semanal</h3><div>{weeks.map((week, index) => <label key={week[0]}><span>{week[0]}<small>{week[1]}</small></span><input aria-label={`Horas realizadas ${week[0]}`} type="number" min="0" max="12" step="0.5" value={actual[index]} onChange={event => setActual(actual.map((value, itemIndex) => itemIndex === index ? Number(event.target.value) : value))} /><small>/{week[2]}h</small></label>)}</div></div></section></div>
+  const maximum = Math.max(4, ...weeks.map((week, index) => Math.max(week[2], actual[index] ?? 0)))
+
+  return <div className="page-stack hours-page">
+    <section className="metric-grid metric-grid-three" aria-label="Indicadores de horas">
+      <Metric icon={Clock3} label="Horas contratadas" value={formatHours(planned)} note="Limite da proposta" />
+      <Metric icon={Activity} label="Horas realizadas" value={formatHours(used)} note={`${Math.round(used / planned * 100)}% consumido`} tone="success" />
+      <Metric icon={CircleGauge} label="Saldo projetado" value={formatHours(balance)} note={balance >= 0 ? 'Operação dentro do plano' : 'Consumo acima do plano'} tone={balance >= 0 ? 'violet' : 'danger'} />
+    </section>
+    <section className="card hours-workspace">
+      <header><h2>Horas planejadas e realizadas</h2><div className="chart-legend"><span><i />Planejado</span><span><i />Realizado</span></div></header>
+      <div className="hours-chart" role="region" aria-label="Gráfico de horas por semana" tabIndex={0}>{weeks.map(([week, date, budget], index) => {
+        const usedInWeek = actual[index] ?? 0
+        return <div className="week-bar" key={week} role="img" aria-label={`${week}, ${formatHours(budget)} planejadas, ${formatHours(usedInWeek)} realizadas`}>
+          <div className="bar-values"><small>{numberLabel.format(usedInWeek)}</small><div><i style={{ height: `${budget / maximum * 100}%` }} /><b style={{ height: `${usedInWeek / maximum * 100}%` }} /></div></div>
+          <span>{week}<small>{date}</small></span>
+        </div>
+      })}</div>
+      <div className="hours-entry"><h3>Lançamento semanal</h3><div>{weeks.map(([week, date, budget], index) => <label key={week}>
+        <span>{week}<small>{date}</small></span>
+        <input aria-label={`Horas realizadas ${week}`} type="number" min="0" max="12" step="0.5" value={actual[index] ?? 0} onChange={event => {
+          const value = Math.max(0, Math.min(12, Number(event.target.value)))
+          setActual(weeks.map((_, weekIndex) => weekIndex === index ? value : actual[weekIndex] ?? 0))
+        }} />
+        <small>/{formatHours(budget)}</small>
+      </label>)}</div></div>
+    </section>
+  </div>
 }

@@ -21,7 +21,7 @@
           root.dataset.accent = ['violet', 'emerald'].includes(saved.accent) ? saved.accent : 'cyan'
           root.dataset.density = saved.density === 'compact' ? 'compact' : 'comfortable'
           root.dataset.motion = saved.motion === 'reduced' ? 'reduced' : 'full'
-          document.querySelector('meta[name="theme-color"]').content = root.dataset.theme === 'dark' ? '#141416' : '#f2f5f4'
+          document.querySelector('meta[name="theme-color"]').content = root.dataset.theme === 'dark' ? '#111720' : '#f3f6f8'
         } catch {
           document.documentElement.dataset.theme = 'light'
         }

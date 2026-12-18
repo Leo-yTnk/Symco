@@ -3,11 +3,8 @@
 @import './layout.css';
 @import './components.css';
 @import './pages.css';
+@import './dashboard.css';
 @import './settings.css';
-@import './responsive.css';
-@import './apple.css';
-@import './responsive-enhancements.css';
-@import './motion.css';
-@import './refinements.css';
 @import './theme.css';
-@import './system.css';
+@import './responsive.css';
+@import './motion.css';
