@@ -1,9 +1,0 @@
-/* Animate feedback and navigation without changing the rendering of surfaces. */
-.page-transition { animation: page-in .2s ease-out both; }
-.nav-scrim { animation: scrim-in .2s ease both; }
-@keyframes page-in { from { opacity: .7; transform: translateY(4px); } }
-@keyframes scrim-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-}
-html[data-motion='reduced'] *, html[data-motion='reduced'] *::before, html[data-motion='reduced'] *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
