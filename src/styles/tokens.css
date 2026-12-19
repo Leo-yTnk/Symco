@@ -42,6 +42,15 @@
   --violet-soft: light-dark(#f1ebfa, #352b50);
   --scrim: rgb(9 27 48 / 48%);
 
+  --canvas-glow: 14%;
+  --surface-tint: 30%;
+  --glass-opacity: 90%;
+  --glass-filter: blur(13px);
+  --glass-border: light-dark(#d0dce9, #3a516a);
+  --glass-highlight: light-dark(rgb(255 255 255 / 65%), rgb(220 237 255 / 9%));
+  --surface-wash: linear-gradient(155deg, var(--surface), color-mix(in srgb, var(--surface-soft) var(--surface-tint), var(--surface)));
+  --nav-glow: color-mix(in srgb, var(--nav-accent) 15%, transparent);
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -58,15 +67,15 @@
   --sidebar-size: 224px;
   --sidebar-compact: 72px;
   --radius-sm: 6px;
-  --radius: 10px;
-  --radius-card: 16px;
-  --radius-lg: 22px;
+  --radius: 12px;
+  --radius-card: 20px;
+  --radius-lg: 28px;
   --radius-round: 999px;
   --corner-shape: squircle;
-  --shadow-surface: 0 2px 5px rgb(12 32 56 / 5%);
-  --shadow-raised: 0 5px 14px rgb(12 32 56 / 10%), 0 1px 3px rgb(12 32 56 / 5%);
+  --shadow-surface: 0 1px 3px rgb(6 18 35 / 5%);
+  --shadow-raised: 0 4px 12px rgb(6 18 35 / 9%);
   --shadow-floating:
-    0 12px 38px rgb(12 32 56 / 18%), 0 2px 6px rgb(12 32 56 / 8%);
+    0 8px 28px rgb(6 18 35 / 13%), 0 1px 4px rgb(6 18 35 / 6%);
   --focus-width: 2px;
   --focus-color: var(--cyan);
   --duration-fast: 140ms;
@@ -103,6 +112,19 @@
   --nav-line: #7d94ad;
   --focus-color: light-dark(#004585, #fff);
   --focus-width: 3px;
+  --canvas-glow: 0%;
+  --surface-tint: 0%;
+  --nav-glow: transparent;
+  --glass-opacity: 100%;
+  --glass-filter: none;
+  --glass-border: var(--line);
+  --glass-highlight: transparent;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root {
+    --glass-opacity: 100%;
+    --glass-filter: none;
+  }
 }
 .os-sidebar {
   --focus-color: var(--nav-accent);
