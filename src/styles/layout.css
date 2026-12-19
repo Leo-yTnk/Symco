@@ -67,13 +67,31 @@
 .os-nav-group {
   margin: 14px 0;
 }
+.os-nav-list {
+  display: grid;
+  border-radius: var(--radius);
+  background: var(--nav-surface);
+}
+.os-nav-list > button + button {
+  border-top: 1px solid var(--nav-line);
+}
+.os-nav-group .os-nav-list > button {
+  border-radius: 0;
+}
+.os-nav-list > button:first-child {
+  border-start-start-radius: var(--radius);
+  border-start-end-radius: var(--radius);
+}
+.os-nav-list > button:last-child {
+  border-end-start-radius: var(--radius);
+  border-end-end-radius: var(--radius);
+}
 .os-nav-group > small,
 .os-modules > small {
   display: block;
   color: var(--nav-muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.1em;
-  font-weight: 700;
+  font-weight: 650;
   margin: 14px var(--space-3) var(--space-2);
 }
 .os-nav-group button,
@@ -106,7 +124,13 @@
   box-shadow: inset 3px 0 var(--nav-accent);
 }
 .os-nav-group button[aria-current="page"] svg {
-  color: var(--nav-strong);
+  color: var(--nav-accent);
+}
+.os-nav-list .os-nav-current {
+  margin-inline-start: auto;
+}
+.os-sidebar .os-nav-list button:focus-visible {
+  outline-offset: -3px;
 }
 .os-modules {
   border-top: 1px solid var(--nav-line);
@@ -123,7 +147,6 @@
   .os-sidebar :is(.os-brand, .os-nav-group > small, button span, .os-modules) {
     transition:
       opacity var(--duration-normal) var(--ease-out),
-      filter var(--duration-normal) var(--ease-out),
       visibility var(--duration-normal),
       translate var(--duration-layout) var(--ease-layout);
   }
@@ -132,7 +155,6 @@
   }
   .os-collapsed .os-sidebar :is(.os-brand, button span, .os-nav-group > small, .os-modules) {
     opacity: 0;
-    filter: blur(3px);
     visibility: hidden;
     translate: -6px 0;
   }
@@ -152,7 +174,6 @@
       block-size var(--duration-layout) var(--ease-layout),
       margin var(--duration-layout) var(--ease-layout),
       opacity var(--duration-normal) var(--ease-out),
-      filter var(--duration-normal) var(--ease-out),
       visibility var(--duration-normal),
       translate var(--duration-layout) var(--ease-layout);
   }
@@ -175,6 +196,9 @@
   .os-collapsed .os-nav-group > small {
     block-size: 0;
     margin: 0;
+  }
+  .os-collapsed .os-nav-current {
+    display: none;
   }
   .os-collapsed .os-sidebar :is(.os-nav-group, .os-sidebar-bottom) button {
     padding-inline-start: calc((100% - var(--sidebar-icon-size)) / 2);
@@ -259,13 +283,21 @@
   background: transparent;
   color: var(--ink-soft);
 }
-.os-search kbd {
-  font-size: var(--text-xs);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 2px 5px;
+.os-search-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap-size);
+  min-height: var(--tap-size);
+  margin-inline-end: calc(-1 * var(--space-2));
+  border: 0;
   border-radius: var(--radius-sm);
-  corner-shape: var(--corner-shape);
+  background: transparent;
+  color: var(--muted);
+}
+.os-search-clear:hover {
+  background: var(--blue-soft);
+  color: var(--ink);
 }
 .os-search-popover,
 .os-notifications {
@@ -283,19 +315,16 @@
   visibility: hidden;
   pointer-events: none;
   translate: 0 -8px;
-  filter: blur(2px);
   transition:
     opacity var(--duration-fast),
     visibility var(--duration-normal),
-    translate var(--duration-normal) var(--ease-out),
-    filter var(--duration-normal);
+    translate var(--duration-normal) var(--ease-out);
 }
 .os-search-popover[data-open="true"],
 .os-notifications[data-open="true"] {
   opacity: 1;
   visibility: visible;
   translate: 0;
-  filter: none;
   pointer-events: auto;
 }
 .os-search-popover {
@@ -316,6 +345,13 @@
   corner-shape: var(--corner-shape);
   color: var(--ink-soft);
   font-size: var(--text-base);
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--tap-size);
+}
+.os-search-popover button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .os-search-popover button:hover,
 .os-notifications button:hover {
@@ -452,9 +488,19 @@
     flex-wrap: wrap;
     gap: var(--space-1);
   }
-  .os-sidebar .os-sidebar-toggle,
-  .os-search kbd {
+  .os-sidebar .os-sidebar-toggle {
     display: none;
+  }
+  .os-sidebar .os-mobile-close {
+    flex: none;
+    width: var(--tap-size);
+    min-height: var(--tap-size);
+    color: var(--nav-strong);
+    background: var(--nav-surface);
+    border-color: var(--nav-line);
+  }
+  .os-nav-list > button {
+    min-height: var(--tap-size);
   }
   .os-search-wrap {
     order: 1;

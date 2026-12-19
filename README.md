@@ -50,7 +50,7 @@ Se a variável pública estiver vazia, as telas funcionam sem o widget. A chave 
 
 Use os componentes em `src/components/os` para botões, indicadores, status, seletores de visualização, grupos recolhíveis e gavetas. Use os tokens semânticos para aplicar a mesma cor, profundidade e espaçamento em contextos equivalentes.
 
-Ao mudar a posição de um elemento persistente, anime a partir da posição que ele ocupava até o destino. Use mudança de largura e posição para indicadores, expansão de altura para regiões recolhíveis e deslocamento para gavetas. Reserve a escala para o retorno tátil dos controles e o desfoque para a separação de camadas flutuantes. A preferência de movimento reduzido desativa os deslocamentos animados.
+Ao mudar a posição de um elemento persistente, anime a partir da posição que ele ocupava até o destino. Use mudança de largura e posição para indicadores, expansão de altura para regiões recolhíveis e deslocamento para gavetas. Mantenha superfícies opacas e use um véu simples atrás de diálogos. A preferência de movimento reduzido desativa os deslocamentos animados.
 
 Em **Configurações → Preferências**, tema, cor de destaque, tamanho do texto, contraste e movimento são salvos no navegador e valem para todos os workspaces. O CSS personalizado é aplicado quando salvo e pode ser desativado sem apagar o código. Se uma regra ocultar os controles, substitua o trecho após `#` no endereço por `/app/settings/preferences/safe` e desative ou corrija a regra.
 

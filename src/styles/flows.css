@@ -102,8 +102,7 @@
   border: 1px solid #ffffff36;
   border-radius: var(--radius-card);
   corner-shape: var(--corner-shape);
-  background: #ffffff18;
-  backdrop-filter: blur(14px);
+  background: var(--navy-raised);
   box-shadow: 0 18px 44px #00162b35;
   transform: rotate(-2deg);
   animation: os-preview-in var(--duration-layout) var(--ease-layout) both;

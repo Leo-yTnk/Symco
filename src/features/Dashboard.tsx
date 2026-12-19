@@ -11,6 +11,7 @@ import type { Database, Project } from "../domain/model";
 import { formatDate, progress, userName } from "../domain/selectors";
 import { modules } from "../domain/catalog";
 import { ProjectCard } from "../components/os/ProjectCard";
+import { governancePath } from "./Governance";
 
 export function Dashboard({
   database,
@@ -94,9 +95,43 @@ export function Dashboard({
   ]
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 5);
+  const nextApproval = [...approvals].sort(
+    (a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"),
+  )[0];
+  const nextDeadline = upcoming[0];
+  const priority = nextApproval ?? nextDeadline;
+  const priorityDate = nextApproval ? nextApproval.dueDate : nextDeadline?.date;
+  const priorityProject = projects.find((project) => project.id === priority?.projectId);
   return (
     <div className="os-dashboard">
+      {priority && (
+        <section className="os-dashboard-priority" aria-labelledby="dashboard-priority-title">
+          <div>
+            <span className="os-dashboard-priority-label">
+              {nextApproval ? <ShieldCheck size={18} /> : <Clock3 size={18} />}
+              {nextApproval ? "Próxima aprovação" : "Próximo prazo"}
+            </span>
+            <h2 id="dashboard-priority-title">{priority.title}</h2>
+          </div>
+          <div className="os-dashboard-priority-action">
+            <strong>{priorityProject?.name}</strong>
+            {priorityDate && <time dateTime={priorityDate}>{formatDate(priorityDate)}</time>}
+            <button
+              className="os-button"
+              onClick={() => navigate(
+                nextApproval
+                  ? `${governancePath}/approvals`
+                  : `/app/projects/${priority.projectId}`,
+              )}
+            >
+              {nextApproval ? "Revisar aprovações" : "Abrir projeto"}
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        </section>
+      )}
       <div className="os-primary">
+        <h2 className="os-dashboard-metrics-title">Indicadores do workspace</h2>
         <div className="os-kpis" data-tour="dashboard">
           {metrics.map(({ label, value, icon: Icon, tone }) => (
             <Metric

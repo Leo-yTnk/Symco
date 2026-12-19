@@ -1,10 +1,11 @@
 import { Select } from "../components/os/Dropdown";
 import { Button } from "../components/os/controls";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Zap,
   BarChart3,
   Bell,
+  Check,
   PanelLeftClose,
   PanelLeftOpen,
   FileText,
@@ -53,11 +54,11 @@ import type { DatabaseRepository } from "../repositories/databaseRepository";
 
 const navigation = [
   {
-    heading: "VISÃO GERAL",
+    heading: "Visão geral",
     links: [{ label: "Visão Geral", path: "/app", icon: LayoutDashboard }],
   },
   {
-    heading: "GESTÃO",
+    heading: "Gestão",
     links: [
       { label: "Projetos", path: "/app/projects", icon: FolderKanban },
       { label: "Documentos", path: "/app/documents", icon: FileText },
@@ -65,7 +66,7 @@ const navigation = [
     ],
   },
   {
-    heading: "SISTEMA",
+    heading: "Sistema",
     links: [
       { label: "Automações", path: "/app/automations", icon: Zap },
       { label: "Relatórios", path: "/app/reports", icon: BarChart3 },
@@ -73,6 +74,9 @@ const navigation = [
     ],
   },
 ];
+
+const searchable = (value: string) =>
+  value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 export default function App({
   repository,
@@ -113,6 +117,11 @@ export default function App({
   );
   const [sidebar, setSidebar] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
+  const mobileMenu = useRef<HTMLButtonElement>(null);
+  const mobileClose = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchResults = useRef<HTMLDivElement | null>(null);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -152,7 +161,27 @@ export default function App({
     setSearchOpen(false);
     setNotificationsOpen(false);
     window.scrollTo({ top: 0, behavior: "instant" });
+    if (mobileNav || searchOpen) {
+      window.requestAnimationFrame?.(() =>
+        pageHeading.current?.focus({ preventScroll: true }),
+      );
+    }
   };
+
+  const closeMobileNav = () => {
+    setMobileNav(false);
+    window.requestAnimationFrame?.(() => mobileMenu.current?.focus());
+  };
+
+  useEffect(() => {
+    if (mobileNav) mobileClose.current?.focus();
+    const viewport = window.matchMedia?.("(max-width: 767px)");
+    const closeOnDesktop = () => {
+      if (!viewport?.matches) setMobileNav(false);
+    };
+    viewport?.addEventListener("change", closeOnDesktop);
+    return () => viewport?.removeEventListener("change", closeOnDesktop);
+  }, [mobileNav]);
 
   useEffect(() => {
     const onPop = () => setPath(readPath());
@@ -165,14 +194,15 @@ export default function App({
   }, []);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        mobileNav ||
+        document.querySelector('[aria-modal="true"]')
+      ) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setSearchOpen((open) => !open);
-        window.setTimeout(
-          () =>
-            document.querySelector<HTMLInputElement>("#global-search")?.focus(),
-          0,
-        );
+        setSearchOpen(true);
+        searchInput.current?.focus();
       }
       if (event.key === "Escape") {
         setSearchOpen(false);
@@ -182,7 +212,7 @@ export default function App({
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [mobileNav]);
   const selectWorkspace = (value: string) => {
     setWorkspaceId(value);
     if (!cloud) localStorage.setItem("symos-workspace", value);
@@ -229,14 +259,22 @@ export default function App({
   const project = database.projects.find(
     (item) => item.id === projectId && item.workspaceId === workspace.id,
   );
-  const matches = search.trim()
+  const query = searchable(search);
+  const includesQuery = (value: string) => searchable(value).includes(query);
+  const matches = query
     ? [
+        ...navigation.flatMap(({ links }) =>
+          links
+            .filter(({ label }) => includesQuery(label))
+            .map(({ label, path }) => ({
+              id: path,
+              name: label,
+              type: "Seção",
+              path,
+            })),
+        ),
         ...projects
-          .filter((item) =>
-            `${item.name} ${item.description}`
-              .toLowerCase()
-              .includes(search.toLowerCase()),
-          )
+          .filter((item) => includesQuery(`${item.name} ${item.description}`))
           .map((item) => ({
             id: item.id,
             name: item.name,
@@ -247,7 +285,7 @@ export default function App({
           .filter(
             (item) =>
               projects.some((project) => project.id === item.projectId) &&
-              item.title.toLowerCase().includes(search.toLowerCase()),
+              includesQuery(item.title),
           )
           .map((item) => ({
             id: item.id,
@@ -259,7 +297,7 @@ export default function App({
           .filter(
             (item) =>
               item.workspaceId === workspace.id &&
-              item.name.toLowerCase().includes(search.toLowerCase()),
+              includesQuery(item.name),
           )
           .map((item) => ({
             id: item.id,
@@ -271,7 +309,7 @@ export default function App({
           .filter(
             (item) =>
               projects.some((project) => project.id === item.projectId) &&
-              item.title.toLowerCase().includes(search.toLowerCase()),
+              includesQuery(item.title),
           )
           .map((item) => ({
             id: item.id,
@@ -283,7 +321,7 @@ export default function App({
           .filter(
             (item) =>
               workspace.memberIds.includes(item.id) &&
-              item.name.toLowerCase().includes(search.toLowerCase()),
+              includesQuery(item.name),
           )
           .map((item) => ({
             id: item.id,
@@ -348,6 +386,29 @@ export default function App({
       <aside
         id="workspace-navigation"
         className={`os-sidebar ${mobileNav ? "mobile-open" : ""}`}
+        role={mobileNav ? "dialog" : undefined}
+        aria-label={mobileNav ? "Menu do SymOS" : undefined}
+        aria-modal={mobileNav || undefined}
+        onKeyDown={(event) => {
+          if (!mobileNav) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closeMobileNav();
+          }
+          if (event.key !== "Tab") return;
+          const buttons = Array.from(
+            event.currentTarget.querySelectorAll("button"),
+          ).filter((button) => !button.disabled && button.getClientRects().length);
+          const first = buttons[0];
+          const last = buttons.at(-1);
+          if (event.shiftKey && event.target === first && last) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && event.target === last && first) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
       >
         <div className="os-sidebar-header">
           <div className="os-brand">
@@ -370,34 +431,45 @@ export default function App({
               <PanelLeftOpen size={18} />
             )}
           </Button>
+          {mobileNav && (
+            <button
+              ref={mobileClose}
+              className="os-mobile-menu os-mobile-close"
+              aria-label="Fechar menu"
+              onClick={closeMobileNav}
+            >
+              <X size={21} />
+            </button>
+          )}
         </div>
         <nav aria-label="Navegação principal">
           {navigation.map((group) => (
             <div className="os-nav-group" key={group.heading}>
               <small>{group.heading}</small>
-              {group.links.map(({ label, path: target, icon: Icon }) => (
-                <button
-                  data-tour={
-                    target === "/app/projects" ? "projects" : undefined
-                  }
-                  key={target}
-                  title={label}
-                  aria-label={label}
-                  aria-current={
+              <div className="os-nav-list">
+                {group.links.map(({ label, path: target, icon: Icon }) => {
+                  const active =
                     pagePath === target ||
                     (target === "/app/projects" &&
-                      (isProjectsPage ||
-                        !!project ||
-                        path === "/app/projects/new"))
-                      ? "page"
-                      : undefined
-                  }
-                  onClick={() => navigate(target)}
-                >
-                  <Icon size={17} />
-                  <span>{label}</span>
-                </button>
-              ))}
+                      (isProjectsPage || !!project || path === "/app/projects/new"));
+                  return (
+                    <button
+                      data-tour={target === "/app/projects" ? "projects" : undefined}
+                      key={target}
+                      title={label}
+                      aria-label={label}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => navigate(target)}
+                    >
+                      <Icon size={17} />
+                      <span>{label}</span>
+                      {active && (
+                        <Check className="os-nav-current" size={14} aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ))}
         </nav>
@@ -425,17 +497,19 @@ export default function App({
           </div>
         )}
       </aside>
-      <button
-        type="button"
+      <div
         className="os-scrim"
         data-open={mobileNav}
-        tabIndex={-1}
-        aria-label="Fechar menu"
-        onClick={() => setMobileNav(false)}
+        aria-hidden="true"
+        onClick={closeMobileNav}
       />
-      <div className="os-workspace">
+      <div
+        className="os-workspace"
+        ref={(element) => { element?.toggleAttribute("inert", mobileNav); }}
+      >
         <header className="os-topbar">
           <button
+            ref={mobileMenu}
             className="os-mobile-menu"
             data-tour="mobile-menu"
             aria-label={mobileNav ? "Fechar menu" : "Abrir menu"}
@@ -457,24 +531,66 @@ export default function App({
               }))}
             />
           </div>
-          <div className="os-search-wrap" data-tour="search">
-            <label className="os-search">
+          <div
+            className="os-search-wrap"
+            data-tour="search"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                searchInput.current?.focus();
+                setSearchOpen(false);
+              }
+            }}
+          >
+            <div className="os-search">
               <Search size={16} />
               <input
+                ref={searchInput}
                 id="global-search"
                 value={search}
                 onFocus={() => setSearchOpen(true)}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar projetos, tarefas, pessoas..."
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setSearchOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  if ((event.key === "ArrowDown" || event.key === "Enter") && searchOpen) {
+                    const first = searchResults.current?.querySelector<HTMLButtonElement>("button");
+                    if (!first) return;
+                    event.preventDefault();
+                    if (event.key === "Enter") first.click();
+                    else first.focus();
+                  }
+                }}
+                placeholder="Buscar no workspace"
                 aria-label="Busca global"
+                aria-controls="workspace-search-results"
               />
-              <kbd>⌘ K</kbd>
-            </label>
+              {search && (
+                <button
+                  type="button"
+                  className="os-search-clear"
+                  aria-label="Limpar busca"
+                  onClick={() => {
+                    setSearch("");
+                    searchInput.current?.focus();
+                    setSearchOpen(true);
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
             <div
+              id="workspace-search-results"
               className="os-search-popover"
               data-open={searchOpen}
               aria-hidden={!searchOpen}
               ref={(element) => {
+                searchResults.current = element;
                 element?.toggleAttribute("inert", !searchOpen);
               }}
             >
@@ -492,10 +608,10 @@ export default function App({
                   </button>
                 ))
               ) : (
-                <p>
-                  {search
+                <p role="status">
+                  {query
                     ? "Nenhum resultado encontrado."
-                    : "Busque em projetos, tarefas, clientes, documentos e pessoas."}
+                    : "Busque por seção, projeto, tarefa, cliente, documento ou pessoa."}
                 </p>
               )}
             </div>
@@ -554,7 +670,7 @@ export default function App({
             <div className="os-page-header">
               <div>
                 <small>SYMOS / {workspace.name.toUpperCase()}</small>
-                <h1>{title}</h1>
+                <h1 ref={pageHeading} tabIndex={-1}>{title}</h1>
                 {!project && (
                   <p>
                     {descriptions[
