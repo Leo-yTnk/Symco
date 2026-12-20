@@ -10,9 +10,13 @@
   align-items: center;
   gap: var(--space-5);
   padding: clamp(var(--space-4), 3vw, var(--space-10));
-  border-radius: var(--radius-card);
+  border: 1px solid var(--nav-line);
+  border-radius: var(--radius-lg);
   corner-shape: var(--corner-shape);
-  background: linear-gradient(110deg, var(--navy), var(--navy-raised));
+  background:
+    radial-gradient(ellipse 90% 150% at 100% 0%, var(--nav-glow), transparent 78%),
+    linear-gradient(115deg, var(--navy), var(--navy-raised));
+  box-shadow: var(--shadow-surface);
   color: var(--nav-strong);
 }
 .os-dashboard-priority h2 {
@@ -35,8 +39,16 @@
   padding: var(--space-4);
   background: var(--navy);
   border: 1px solid var(--nav-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
   overflow-wrap: anywhere;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .os-dashboard-priority-action {
+    background: color-mix(in srgb, var(--navy) var(--glass-opacity), transparent);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
 }
 .os-dashboard-priority-action time {
   color: var(--nav-muted);
@@ -99,6 +111,7 @@
   corner-shape: var(--corner-shape);
   padding: 0;
   background: var(--surface);
+  background-image: var(--surface-wash);
   color: var(--ink);
   text-align: left;
   min-width: 0;
