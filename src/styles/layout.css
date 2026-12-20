@@ -219,8 +219,8 @@
   min-width: 0;
   background-color: var(--canvas);
   background-image:
-    radial-gradient(ellipse 820px 500px at 96% 0%, color-mix(in srgb, var(--blue) var(--canvas-glow), transparent), transparent 85%),
-    radial-gradient(ellipse 620px 400px at 0% 19%, color-mix(in srgb, var(--cyan) calc(var(--canvas-glow) / 2), transparent), transparent 90%);
+    radial-gradient(ellipse 820px 500px at 96% 0%, color-mix(in srgb, var(--canvas-glow-primary) var(--canvas-glow), transparent), transparent 85%),
+    radial-gradient(ellipse 620px 400px at 0% 19%, color-mix(in srgb, var(--canvas-glow-secondary) calc(var(--canvas-glow) / 2), transparent), transparent 90%);
 }
 .os-topbar {
   min-height: var(--topbar-size);
