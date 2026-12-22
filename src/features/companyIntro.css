@@ -19,7 +19,7 @@
   border-radius: var(--radius-lg);
   corner-shape: var(--corner-shape);
   background:
-    radial-gradient(circle at 83% 0%, rgb(22 103 134 / 40%), transparent 55%),
+    radial-gradient(circle at 83% 0%, light-dark(rgb(22 103 134 / 40%), rgb(255 255 255 / 7%)), transparent 55%),
     linear-gradient(145deg, var(--navy), var(--navy-raised));
   box-shadow: var(--shadow-floating);
   color: var(--nav-strong);
@@ -72,9 +72,9 @@
   border-radius: var(--radius-card);
   corner-shape: var(--corner-shape);
   background:
-    radial-gradient(circle, rgb(104 217 239 / 14%) 1px, transparent 1px)
+    radial-gradient(circle, light-dark(rgb(104 217 239 / 14%), rgb(255 255 255 / 10%)) 1px, transparent 1px)
       0 0 / 16px 16px,
-    rgb(9 26 43 / 38%);
+    light-dark(rgb(9 26 43 / 38%), rgb(0 0 0 / 24%));
 }
 
 .os-company-services h2 {
