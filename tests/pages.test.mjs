@@ -243,7 +243,7 @@ test("new quality records, approval requests and automation rules persist throug
 });
 test("uploads store actual bytes and invalid external URLs are rejected", async () => {
   await route("/app/documents");
-  await click(button("Upload"));
+  await click(button("Enviar arquivo"));
   await input(document.querySelector('input[name="title"]'), "local-test.txt");
   const NativeFormData = globalThis.FormData;
   const file = new File(["Arquivo local de teste"], "local-test.txt", {
@@ -385,9 +385,13 @@ test("context menus edit, delete and restore persisted workspace records", async
 
 test("dropdown clips temporarily through opening and closing animations", async () => {
   await route("/app/documents");
-  const trigger = document.querySelector(
-    '[aria-label="Projeto"][aria-haspopup="listbox"]',
-  );
+  const filters = button("Filtros");
+  const selector = '[aria-label="Projeto"][aria-haspopup="listbox"]';
+  assert.equal(filters.getAttribute("aria-expanded"), "false");
+  assert.equal(document.querySelector(selector), null);
+  await click(filters);
+  assert.equal(filters.getAttribute("aria-expanded"), "true");
+  const trigger = document.querySelector(selector);
   const style = document.createElement("style");
   style.textContent =
     ".os-dropdown { --duration-normal: 240ms; } .os-dropdown-list { padding: 4px; }";
