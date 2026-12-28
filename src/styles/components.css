@@ -66,8 +66,7 @@ p {
   justify-content: center;
   gap: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  corner-shape: var(--corner-shape);
+  border-radius: var(--radius-round);
   background: var(--surface);
   color: var(--ink-soft);
   font-size: var(--text-base);
@@ -97,6 +96,7 @@ p {
 .os-icon-button,
 .os-mobile-menu {
   width: var(--control-size);
+  height: var(--control-size);
   padding: 0;
   flex: none;
 }
@@ -189,6 +189,10 @@ p {
   transition:
     border-color var(--duration-fast),
     box-shadow var(--duration-fast);
+}
+:where(input:not([type="radio"], [type="checkbox"], [type="color"], [type="file"], [type="range"]), select) {
+  border-radius: var(--radius-round);
+  corner-shape: round;
 }
 input::placeholder,
 textarea::placeholder {
@@ -334,8 +338,7 @@ label.os-check input {
   overflow-x: auto;
   padding: var(--space-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  corner-shape: var(--corner-shape);
+  border-radius: var(--radius-round);
   background: var(--surface-soft);
 }
 .os-tabs {
@@ -354,8 +357,7 @@ label.os-check input {
 .os-view-tabs button {
   flex: none;
   border: 0;
-  border-radius: var(--radius-sm);
-  corner-shape: var(--corner-shape);
+  border-radius: var(--radius-round);
   color: var(--muted);
   background: transparent;
   min-height: var(--control-size);
@@ -371,14 +373,19 @@ label.os-check input {
 }
 .os-segmented[data-wrap] {
   flex-wrap: wrap;
+  border-radius: var(--radius-card);
+}
+.os-segmented[data-wrap] button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 .os-segment-marker {
   position: absolute;
   z-index: -1;
   top: 0;
   left: 0;
-  border-radius: var(--radius-sm);
-  corner-shape: var(--corner-shape);
+  border-radius: var(--radius-round);
   background: var(--blue-soft);
   transition:
     translate var(--duration-layout) var(--ease-layout),
@@ -537,4 +544,29 @@ label.os-check input {
   .os-task-panel {
     translate: 100% 0;
   }
+}
+
+.os-compact-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-size);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-round);
+  font-weight: 650;
+  cursor: pointer;
+}
+.os-compact-details > summary::-webkit-details-marker {
+  display: none;
+}
+.os-compact-details > summary svg {
+  flex: none;
+}
+.os-compact-details[open] > summary svg {
+  rotate: 180deg;
+}
+.os-compact-details > summary + * {
+  margin-block-start: var(--space-3);
 }
