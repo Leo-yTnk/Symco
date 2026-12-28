@@ -11,12 +11,25 @@ import {
   userName,
 } from "../domain/selectors";
 import { modules } from "../domain/catalog";
-import { Metrics } from "./workspaceUi";
+import { Search } from "lucide-react";
+import { FilterPanel } from "../components/os/FilterPanel";
 import { ProjectCard } from "../components/os/ProjectCard";
 
 import { Schedule } from "./Schedule";
 
 type View = "cards" | "table" | "schedule";
+const emptyFilters = {
+  query: "",
+  client: "",
+  owner: "",
+  status: "",
+  stage: "",
+  module: "",
+  health: "",
+  tag: "",
+  date: "",
+};
+
 export function Portfolio({
   database,
   projects,
@@ -29,17 +42,10 @@ export function Portfolio({
   initialView?: View;
 }) {
   const [view, setView] = useState<View>(initialView);
-  const [filters, setFilters] = useState({
-    query: "",
-    client: "",
-    owner: "",
-    status: "",
-    stage: "",
-    module: "",
-    health: "",
-    tag: "",
-    date: "",
-  });
+  const [filters, setFilters] = useState(emptyFilters);
+  const activeCount = Object.keys(emptyFilters).filter(
+    (key) => key !== "query" && filters[key as keyof typeof filters],
+  ).length;
   const filtered = useMemo(
     () =>
       projects.filter(
@@ -62,196 +68,182 @@ export function Portfolio({
     setFilters((current) => ({ ...current, [key]: value }));
   return (
     <div className="os-section">
-      <Metrics
-        items={[
-          { label: "Projetos", value: projects.length },
-          {
-            label: "Em andamento",
-            value: projects.filter((p) => p.status === "active").length,
-          },
-          {
-            label: "Concluídos",
-            value: projects.filter((p) => p.status === "completed").length,
-          },
-          {
-            label: "Em risco",
-            value: projects.filter((p) => p.health === "at_risk").length,
-          },
-        ]}
-      />
       <div className="os-portfolio-toolbar">
         <SegmentedControl
           label="Visualização"
           options={{ cards: "Cards", table: "Tabela", schedule: "Cronograma" }}
           value={view}
           onChange={setView}
+          wrap
         />
-        <span className="os-muted">
+        <span className="os-muted" role="status">
           {filtered.length} de {projects.length} projetos
         </span>
       </div>
-      <div className="os-filters">
-        <label>
-          Buscar
-          <input
-            value={filters.query}
-            onChange={(event) => set("query", event.target.value)}
-            placeholder="Nome, cliente ou descrição"
-          />
-        </label>
-        <label>
-          Cliente
-          <Select
-            label="Cliente"
-            value={filters.client}
-            onChange={(next) => set("client", next)}
-            options={[
-              { value: "", label: "Todos" },
-              ...database.clients
-                .filter((item) =>
-                  projects.some((project) => project.clientId === item.id),
-                )
-                .map((item) => ({ value: item.id, label: item.name })),
-            ]}
-          />
-        </label>
-        <label>
-          Responsável
-          <Select
-            label="Responsável"
-            value={filters.owner}
-            onChange={(next) => set("owner", next)}
-            options={[
-              { value: "", label: "Todos" },
-              ...database.users.map((item) => ({
-                value: item.id,
-                label: item.name,
-              })),
-            ]}
-          />
-        </label>
-        <label>
-          Status
-          <Select
-            label="Status"
-            value={filters.status}
-            onChange={(next) => set("status", next)}
-            options={[
-              { value: "", label: "Todos" },
-              ...Object.entries(projectStatusLabels).map(([value, label]) => ({
-                value,
-                label,
-              })),
-            ]}
-          />
-        </label>
-        <label>
-          Etapa
-          <Select
-            label="Etapa"
-            value={filters.stage}
-            onChange={(next) => set("stage", next)}
-            options={[
-              { value: "", label: "Todas" },
-              ...[
-                ...new Map(
-                  database.methodologies
-                    .flatMap((item) => item.stages)
-                    .map((item) => [item.id, item]),
-                ).values(),
-              ].map((item) => ({ value: item.id, label: item.name })),
-            ]}
-          />
-        </label>
-        <label>
-          Módulo
-          <Select
-            label="Módulo"
-            value={filters.module}
-            onChange={(next) => set("module", next)}
-            options={[
-              { value: "", label: "Todos" },
-              ...[
-                ...new Set(
-                  database.workspaces.flatMap((item) => item.moduleIds),
-                ),
-              ].map((value) => ({
-                value,
-                label:
-                  modules.find((module) => module.id === value)?.name || value,
-              })),
-            ]}
-          />
-        </label>
-        <label>
-          Saúde
-          <Select
-            label="Saúde"
-            value={filters.health}
-            onChange={(next) => set("health", next)}
-            options={[
-              { value: "", label: "Todas" },
-              ...Object.entries(healthLabels).map(([value, label]) => ({
-                value,
-                label,
-              })),
-            ]}
-          />
-        </label>
-        <label>
-          Tag
-          <Select
-            label="Tag"
-            value={filters.tag}
-            onChange={(next) => set("tag", next)}
-            options={[
-              { value: "", label: "Todas" },
-              ...database.tags.map((item) => ({
-                value: item.id,
-                label: item.name,
-              })),
-            ]}
-          />
-        </label>
-        <label>
-          Mês do prazo
-          <input
-            type="month"
-            value={filters.date}
-            onChange={(event) => set("date", event.target.value)}
-          />
-        </label>
-        <button
-          className="os-link"
-          onClick={() =>
-            setFilters({
-              query: "",
-              client: "",
-              owner: "",
-              status: "",
-              stage: "",
-              module: "",
-              health: "",
-              tag: "",
-              date: "",
-            })
-          }
-        >
-          Limpar filtros
-        </button>
-      </div>
+      <FilterPanel
+        activeCount={activeCount}
+        search={
+          <label className="os-search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Buscar projetos"
+              value={filters.query}
+              onChange={(event) => set("query", event.target.value)}
+              placeholder="Nome, cliente ou descrição"
+            />
+          </label>
+        }
+      >
+        <div className="os-filters">
+          <label>
+            Cliente
+            <Select
+              label="Cliente"
+              value={filters.client}
+              onChange={(next) => set("client", next)}
+              options={[
+                { value: "", label: "Todos" },
+                ...database.clients
+                  .filter((item) =>
+                    projects.some((project) => project.clientId === item.id),
+                  )
+                  .map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
+          </label>
+          <label>
+            Responsável
+            <Select
+              label="Responsável"
+              value={filters.owner}
+              onChange={(next) => set("owner", next)}
+              options={[
+                { value: "", label: "Todos" },
+                ...database.users.map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                })),
+              ]}
+            />
+          </label>
+          <label>
+            Status
+            <Select
+              label="Status"
+              value={filters.status}
+              onChange={(next) => set("status", next)}
+              options={[
+                { value: "", label: "Todos" },
+                ...Object.entries(projectStatusLabels).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
+            />
+          </label>
+          <label>
+            Etapa
+            <Select
+              label="Etapa"
+              value={filters.stage}
+              onChange={(next) => set("stage", next)}
+              options={[
+                { value: "", label: "Todas" },
+                ...[
+                  ...new Map(
+                    database.methodologies
+                      .flatMap((item) => item.stages)
+                      .map((item) => [item.id, item]),
+                  ).values(),
+                ].map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
+          </label>
+          <label>
+            Módulo
+            <Select
+              label="Módulo"
+              value={filters.module}
+              onChange={(next) => set("module", next)}
+              options={[
+                { value: "", label: "Todos" },
+                ...[
+                  ...new Set(
+                    database.workspaces.flatMap((item) => item.moduleIds),
+                  ),
+                ].map((value) => ({
+                  value,
+                  label:
+                    modules.find((module) => module.id === value)?.name || value,
+                })),
+              ]}
+            />
+          </label>
+          <label>
+            Saúde
+            <Select
+              label="Saúde"
+              value={filters.health}
+              onChange={(next) => set("health", next)}
+              options={[
+                { value: "", label: "Todas" },
+                ...Object.entries(healthLabels).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
+            />
+          </label>
+          <label>
+            Tag
+            <Select
+              label="Tag"
+              value={filters.tag}
+              onChange={(next) => set("tag", next)}
+              options={[
+                { value: "", label: "Todas" },
+                ...database.tags.map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                })),
+              ]}
+            />
+          </label>
+          <label>
+            Mês do prazo
+            <input
+              type="month"
+              value={filters.date}
+              onChange={(event) => set("date", event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="os-link"
+            onClick={() => setFilters(emptyFilters)}
+          >
+            Limpar filtros
+          </button>
+        </div>
+      </FilterPanel>
       {view === "schedule" ? (
         <Schedule database={database} projects={filtered} navigate={navigate} />
       ) : !filtered.length ? (
         <div className="os-empty">
-          <h2>Nenhum projeto encontrado</h2>
-          <p>Ajuste os filtros ou crie um projeto.</p>
-          <button
-            className="os-button primary"
-            onClick={() => navigate("/app/projects/new")}
-          >
-            Novo projeto
-          </button>
+          <h2>{projects.length ? "Nenhum projeto encontrado" : "Nenhum projeto ainda"}</h2>
+          {projects.length ? (
+            <button className="os-button" onClick={() => setFilters(emptyFilters)}>
+              Limpar filtros
+            </button>
+          ) : (
+            <button
+              className="os-button"
+              onClick={() => navigate("/app/projects/new")}
+            >
+              Criar primeiro projeto
+            </button>
+          )}
         </div>
       ) : view === "cards" ? (
         <div className="os-card-grid">
