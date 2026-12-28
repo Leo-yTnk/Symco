@@ -57,8 +57,7 @@
   padding: var(--space-1) var(--space-2);
   padding-inline-end: var(--space-1);
   border: 0;
-  border-radius: var(--radius-sm);
-  corner-shape: var(--corner-shape);
+  border-radius: var(--radius-round);
   color: var(--ink);
   background: transparent;
   font-size: var(--text-base);
