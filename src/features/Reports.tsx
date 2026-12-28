@@ -1,4 +1,5 @@
 import { Select } from "../components/os/Dropdown";
+import { FilterPanel } from "../components/os/FilterPanel";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { healthLabels, projectStatusLabels } from "../domain/model";
@@ -71,113 +72,115 @@ export function Reports({ database, projects, navigate }: PageProps) {
   return (
     <>
       <section className="os-section">
-        <div className="os-filters">
-          <label>
-            Cliente
-            <Select
-              label="Cliente"
-              value={client}
-              onChange={(nextValue) => setClient(nextValue)}
-              options={[
-                { value: "", label: "Todos os clientes" },
-                ...database.clients
-                  .filter((c) => projects.some((p) => p.clientId === c.id))
-                  .map((c) => ({ value: c.id, label: c.name })),
-              ]}
-            />
-          </label>
-          <label>
-            Responsável
-            <Select
-              label="Responsável"
-              value={owner}
-              onChange={(nextValue) => setOwner(nextValue)}
-              options={[
-                { value: "", label: "Todos" },
-                ...database.users
-                  .filter((u) => projects.some((p) => p.ownerId === u.id))
-                  .map((u) => ({ value: u.id, label: u.name })),
-              ]}
-            />
-          </label>
-          <label>
-            Status
-            <Select
-              label="Status"
-              value={status}
-              onChange={(nextValue) => setStatus(nextValue)}
-              options={[
-                { value: "", label: "Todos" },
-                ...Object.entries(projectStatusLabels).map(([v, l]) => ({
-                  value: v,
-                  label: l,
-                })),
-              ]}
-            />
-          </label>
-          <label>
-            Início do período
-            <input
-              type="date"
-              aria-label="Início do período"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </label>
-          <label>
-            Fim do período
-            <input
-              type="date"
-              min={from}
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </label>
-          <button
-            className="os-link"
-            onClick={() => {
-              setClient("");
-              setOwner("");
-              setStatus("");
-              setFrom("");
-              setTo("");
-            }}
-          >
-            Limpar filtros
-          </button>
-          <button
-            className="os-button primary"
-            onClick={() =>
-              exportCsv("relatorio-projetos.csv", [
-                [
-                  "Projeto",
-                  "Cliente",
-                  "Responsável",
-                  "Status",
-                  "Saúde",
-                  "Progresso (%)",
-                  "Prazo",
-                ],
-                ...filtered.map((p) => [
-                  p.name,
-                  projectClient(database, p),
-                  userName(database, p.ownerId),
-                  projectStatusLabels[p.status],
-                  healthLabels[p.health],
-                  progress(database, p.id),
-                  p.dueDate,
-                ]),
-              ])
-            }
-          >
-            <Download size={15} />
-            Exportar relatório
-          </button>
-        </div>
-        <p className="os-muted">
-          O período filtra projetos cujo intervalo de execução intersecta as
-          datas escolhidas.
-        </p>
+        <FilterPanel
+          activeCount={[client, owner, status, from, to].filter(Boolean).length}
+          actions={
+            <button
+              className="os-button primary"
+              onClick={() =>
+                exportCsv("relatorio-projetos.csv", [
+                  [
+                    "Projeto",
+                    "Cliente",
+                    "Responsável",
+                    "Status",
+                    "Saúde",
+                    "Progresso (%)",
+                    "Prazo",
+                  ],
+                  ...filtered.map((p) => [
+                    p.name,
+                    projectClient(database, p),
+                    userName(database, p.ownerId),
+                    projectStatusLabels[p.status],
+                    healthLabels[p.health],
+                    progress(database, p.id),
+                    p.dueDate,
+                  ]),
+                ])
+              }
+            >
+              <Download size={15} />
+              Exportar relatório
+            </button>
+          }
+        >
+          <div className="os-filters">
+            <label>
+              Cliente
+              <Select
+                label="Cliente"
+                value={client}
+                onChange={(nextValue) => setClient(nextValue)}
+                options={[
+                  { value: "", label: "Todos os clientes" },
+                  ...database.clients
+                    .filter((c) => projects.some((p) => p.clientId === c.id))
+                    .map((c) => ({ value: c.id, label: c.name })),
+                ]}
+              />
+            </label>
+            <label>
+              Responsável
+              <Select
+                label="Responsável"
+                value={owner}
+                onChange={(nextValue) => setOwner(nextValue)}
+                options={[
+                  { value: "", label: "Todos" },
+                  ...database.users
+                    .filter((u) => projects.some((p) => p.ownerId === u.id))
+                    .map((u) => ({ value: u.id, label: u.name })),
+                ]}
+              />
+            </label>
+            <label>
+              Status
+              <Select
+                label="Status"
+                value={status}
+                onChange={(nextValue) => setStatus(nextValue)}
+                options={[
+                  { value: "", label: "Todos" },
+                  ...Object.entries(projectStatusLabels).map(([v, l]) => ({
+                    value: v,
+                    label: l,
+                  })),
+                ]}
+              />
+            </label>
+            <label>
+              Início do período
+              <input
+                type="date"
+                aria-label="Início do período"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </label>
+            <label>
+              Fim do período
+              <input
+                type="date"
+                min={from}
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </label>
+            <button
+              className="os-link"
+              onClick={() => {
+                setClient("");
+                setOwner("");
+                setStatus("");
+                setFrom("");
+                setTo("");
+              }}
+            >
+              Limpar filtros
+            </button>
+          </div>
+        </FilterPanel>
       </section>
       <Metrics
         items={[
