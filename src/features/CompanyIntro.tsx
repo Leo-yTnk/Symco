@@ -1,5 +1,6 @@
 import {
   Boxes,
+  ChevronDown,
   Factory,
   FlaskConical,
   GraduationCap,
@@ -56,9 +57,9 @@ export function CompanyIntro({ onAccess }: { onAccess: () => void }) {
             Engenharia para a indústria de alimentos
           </h1>
           <p className="os-company-description">
-            A Symco atua como uma extensão do seu time. Reúne especialistas sob
-            demanda para ajudar pequenas e médias empresas a desenvolver
-            produtos, melhorar processos e levar seus alimentos ao mercado.
+            A Symco reúne especialistas para desenvolver produtos, melhorar
+            processos e levar alimentos ao mercado. No SymOS, sua equipe
+            acompanha projetos, tarefas, documentos e aprovações.
           </p>
         </div>
         <Button
@@ -70,8 +71,10 @@ export function CompanyIntro({ onAccess }: { onAccess: () => void }) {
         </Button>
       </div>
 
-      <div className="os-company-services">
-        <h2>Como a Symco atua</h2>
+      <details className="os-company-services os-compact-details">
+        <summary>
+          Como a Symco atua <ChevronDown size={16} aria-hidden="true" />
+        </summary>
         <ul>
           {services.map(({ icon: Icon, name, description }) => (
             <li key={name}>
@@ -81,11 +84,7 @@ export function CompanyIntro({ onAccess }: { onAccess: () => void }) {
             </li>
           ))}
         </ul>
-        <p className="os-company-platform">
-          O <strong>SymOS</strong> é a plataforma da Symco para acompanhar
-          projetos, tarefas, documentos e aprovações em um só lugar.
-        </p>
-      </div>
+      </details>
     </section>
   );
 }
