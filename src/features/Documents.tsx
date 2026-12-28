@@ -1,5 +1,6 @@
 import { EditRecordActions, Select } from "../components/os/Dropdown";
 import { Badge, Disclosure } from "../components/os/controls";
+import { FilterPanel } from "../components/os/FilterPanel";
 import { useState, type FormEvent } from "react";
 import {
   FileText,
@@ -9,6 +10,7 @@ import {
   Upload,
   Search,
   ChevronRight,
+  ChevronDown,
   ExternalLink,
 } from "lucide-react";
 import { modules } from "../domain/catalog";
@@ -115,9 +117,6 @@ export function Documents(props: PageProps) {
     <div className="os-board-layout">
       <div>
         <div className="os-portfolio-toolbar">
-          <p className="os-muted">
-            Centralize, organize e acompanhe os documentos dos seus projetos.
-          </p>
           <div className="os-action-row">
             <button
               className="os-button primary"
@@ -141,7 +140,7 @@ export function Documents(props: PageProps) {
               }}
             >
               <Upload size={16} />
-              Upload
+              Enviar arquivo
             </button>
           </div>
         </div>
@@ -183,141 +182,148 @@ export function Documents(props: PageProps) {
           ))}
         </div>
         <section className="os-section os-document-board">
-          <div className="os-filters">
-            <label>
-              Projeto
-              <Select
-                label="Projeto"
-                value={projectId}
-                onChange={(next) => {
-                  setProjectId(next);
+          <FilterPanel
+            activeCount={[projectId, type, moduleId, status, owner, month].filter(Boolean).length}
+            search={
+              <label className="os-search">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Buscar documentos"
+                  placeholder="Buscar documentos por nome…"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    reset();
+                  }}
+                />
+              </label>
+            }
+          >
+            <div className="os-filters">
+              <label>
+                Projeto
+                <Select
+                  label="Projeto"
+                  value={projectId}
+                  onChange={(next) => {
+                    setProjectId(next);
+                    reset();
+                  }}
+                  options={[
+                    { value: "", label: "Todos os projetos" },
+                    ...projects.map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    })),
+                  ]}
+                />
+              </label>
+              <label>
+                Tipo
+                <Select
+                  label="Tipo"
+                  value={type}
+                  onChange={(next) => {
+                    setType(next);
+                    reset();
+                  }}
+                  options={[
+                    { value: "", label: "Todos os tipos" },
+                    ...[...new Set(docs.map((item) => item.type))].map(
+                      (value) => ({ value, label: value }),
+                    ),
+                  ]}
+                />
+              </label>
+              <label>
+                Módulo
+                <Select
+                  label="Módulo"
+                  value={moduleId}
+                  onChange={(next) => {
+                    setModuleId(next);
+                    reset();
+                  }}
+                  options={[
+                    { value: "", label: "Todos os módulos" },
+                    ...modules
+                      .filter((item) =>
+                        projects.some((project) =>
+                          project.moduleIds.includes(item.id),
+                        ),
+                      )
+                      .map((item) => ({ value: item.id, label: item.name })),
+                  ]}
+                />
+              </label>
+              <label>
+                Status
+                <Select
+                  label="Status"
+                  value={status}
+                  onChange={(next) => {
+                    setStatus(next);
+                    reset();
+                  }}
+                  options={[
+                    { value: "", label: "Todos os status" },
+                    ...Object.entries(states).map(([value, label]) => ({
+                      value,
+                      label,
+                    })),
+                  ]}
+                />
+              </label>
+              <label>
+                Responsável
+                <Select
+                  label="Responsável"
+                  value={owner}
+                  onChange={(next) => {
+                    setOwner(next);
+                    reset();
+                  }}
+                  options={[
+                    { value: "", label: "Todos" },
+                    ...database.users
+                      .filter((item) =>
+                        docs.some((doc) => doc.createdBy === item.id),
+                      )
+                      .map((item) => ({ value: item.id, label: item.name })),
+                  ]}
+                />
+              </label>
+              <label>
+                Data
+                <input
+                  type="month"
+                  value={month}
+                  onChange={(e) => {
+                    setMonth(e.target.value);
+                    reset();
+                  }}
+                />
+              </label>
+              <button
+                className="os-link"
+                onClick={() => {
+                  setQuery("");
+                  setProjectId("");
+                  setType("");
+                  setModuleId("");
+                  setStatus("");
+                  setOwner("");
+                  setMonth("");
+                  setCategory(categories[0]);
                   reset();
                 }}
-                options={[
-                  { value: "", label: "Todos os projetos" },
-                  ...projects.map((item) => ({
-                    value: item.id,
-                    label: item.name,
-                  })),
-                ]}
-              />
-            </label>
-            <label>
-              Tipo
-              <Select
-                label="Tipo"
-                value={type}
-                onChange={(next) => {
-                  setType(next);
-                  reset();
-                }}
-                options={[
-                  { value: "", label: "Todos os tipos" },
-                  ...[...new Set(docs.map((item) => item.type))].map(
-                    (value) => ({ value, label: value }),
-                  ),
-                ]}
-              />
-            </label>
-            <label>
-              Módulo
-              <Select
-                label="Módulo"
-                value={moduleId}
-                onChange={(next) => {
-                  setModuleId(next);
-                  reset();
-                }}
-                options={[
-                  { value: "", label: "Todos os módulos" },
-                  ...modules
-                    .filter((item) =>
-                      projects.some((project) =>
-                        project.moduleIds.includes(item.id),
-                      ),
-                    )
-                    .map((item) => ({ value: item.id, label: item.name })),
-                ]}
-              />
-            </label>
-            <label>
-              Status
-              <Select
-                label="Status"
-                value={status}
-                onChange={(next) => {
-                  setStatus(next);
-                  reset();
-                }}
-                options={[
-                  { value: "", label: "Todos os status" },
-                  ...Object.entries(states).map(([value, label]) => ({
-                    value,
-                    label,
-                  })),
-                ]}
-              />
-            </label>
-            <label>
-              Responsável
-              <Select
-                label="Responsável"
-                value={owner}
-                onChange={(next) => {
-                  setOwner(next);
-                  reset();
-                }}
-                options={[
-                  { value: "", label: "Todos" },
-                  ...database.users
-                    .filter((item) =>
-                      docs.some((doc) => doc.createdBy === item.id),
-                    )
-                    .map((item) => ({ value: item.id, label: item.name })),
-                ]}
-              />
-            </label>
-            <label>
-              Data
-              <input
-                type="month"
-                value={month}
-                onChange={(e) => {
-                  setMonth(e.target.value);
-                  reset();
-                }}
-              />
-            </label>
-            <button
-              className="os-link"
-              onClick={() => {
-                setQuery("");
-                setProjectId("");
-                setType("");
-                setModuleId("");
-                setStatus("");
-                setOwner("");
-                setMonth("");
-                setCategory(categories[0]);
-                reset();
-              }}
-            >
-              Limpar filtros
-            </button>
-          </div>
+              >
+                Limpar filtros
+              </button>
+            </div>
+          </FilterPanel>
           <div className="os-board-toolbar">
-            <label className="os-board-search">
-              <Search size={16} />
-              <input
-                aria-label="Buscar documentos"
-                placeholder="Buscar documentos por nome…"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  reset();
-                }}
-              />
-            </label>
             <Select
               label="Agrupar documentos"
               value={group}
@@ -589,7 +595,6 @@ export function Documents(props: PageProps) {
         </section>
       </div>
       <aside className="os-rail">
-        <RecentActivity {...props} />
         <section className="os-section">
           <h2>Documento em destaque</h2>
           {featured ? (
@@ -620,6 +625,10 @@ export function Documents(props: PageProps) {
             <Empty text="Sem documentos" />
           )}
         </section>
+        <details className="os-compact-details">
+          <summary>Atividade recente <ChevronDown size={16} aria-hidden="true" /></summary>
+          <RecentActivity {...props} />
+        </details>
       </aside>
       {(creating || editing) && (
         <Modal
