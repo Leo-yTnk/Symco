@@ -6,7 +6,7 @@ import {
 } from "./GovernanceRecordEditor";
 import { Badge, SegmentedControl } from "../components/os/controls";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronRight, Plus, Star } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Star } from "lucide-react";
 import type { WorkspaceActions } from "../application/useWorkspace";
 import { modules } from "../domain/catalog";
 import { TaskPanel } from "./TaskPanel";
@@ -690,16 +690,21 @@ export function ProjectDetail({
               </button>
             </form>
           </section>
-          <section className="os-section">
-            <h2>Atividade</h2>
-            {projectActivities.slice(0, 8).map((item) => (
-              <div className="os-activity" key={item.id}>
-                <strong>{userName(database, item.actorId)}</strong>{" "}
-                {item.summary}
-                <small>{formatDate(item.createdAt)}</small>
-              </div>
-            ))}
-          </section>
+          <details className="os-compact-details">
+            <summary>
+              Atividade do projeto <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="os-section">
+              {projectActivities.slice(0, 8).map((item) => (
+                <div className="os-activity" key={item.id}>
+                  <strong>{userName(database, item.actorId)}</strong>{" "}
+                  {item.summary}
+                  <small>{formatDate(item.createdAt)}</small>
+                </div>
+              ))}
+              {!projectActivities.length && <p className="os-muted">Sem atividade registrada.</p>}
+            </div>
+          </details>
         </aside>
       </div>
       {editingRecord && (
