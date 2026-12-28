@@ -339,11 +339,6 @@ export default function App({
     navigate,
   };
   const descriptions: Record<string, string> = {
-    "/app":
-      "Acompanhe o desempenho dos projetos, prioridades e próximos marcos.",
-    "/app/projects": "Acompanhe seus projetos, responsáveis e prazos.",
-    "/app/documents":
-      "Centralize, organize e compartilhe os documentos dos seus projetos.",
     [governancePath]:
       "Acompanhe a qualidade, as aprovações, os riscos e as decisões dos projetos.",
     "/app/automations":
@@ -634,10 +629,7 @@ export default function App({
                 .join("")
                 .toUpperCase()}
             </span>
-            <span>
-              {currentUser.name}
-              <small>{currentUser.role || onboarding.profile.role}</small>
-            </span>
+            <span>{currentUser.name}</span>
           </div>
           <div
             id="workspace-notifications"
@@ -669,14 +661,9 @@ export default function App({
           <div className="os-page-content" key={pagePath}>
             <div className="os-page-header">
               <div>
-                <small>SYMOS / {workspace.name.toUpperCase()}</small>
                 <h1 ref={pageHeading} tabIndex={-1}>{title}</h1>
-                {!project && (
-                  <p>
-                    {descriptions[
-                      isProjectsPage ? "/app/projects" : pagePath
-                    ] || "Inteligência, governança e execução em um só lugar."}
-                  </p>
+                {!project && descriptions[pagePath] && (
+                  <p>{descriptions[pagePath]}</p>
                 )}
               </div>
               {(path === "/app" || isProjectsPage) && (
