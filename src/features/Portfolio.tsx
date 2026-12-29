@@ -30,19 +30,31 @@ const emptyFilters = {
   date: "",
 };
 
+export type PortfolioViewState = { view: View; filters: typeof emptyFilters };
+
 export function Portfolio({
   database,
   projects,
   navigate,
   initialView = "cards",
+  initialState,
+  remember,
 }: {
   database: Database;
   projects: Project[];
-  navigate: (path: string) => void;
+  navigate: (path: string, projectId?: string) => void;
   initialView?: View;
+  initialState?: PortfolioViewState;
+  remember?: (state: PortfolioViewState) => void;
 }) {
-  const [view, setView] = useState<View>(initialView);
-  const [filters, setFilters] = useState(emptyFilters);
+  const [{ view, filters }, setState] = useState<PortfolioViewState>(
+    () => initialState ?? { view: initialView, filters: emptyFilters },
+  );
+  const update = (state: PortfolioViewState) => {
+    setState(state);
+    remember?.(state);
+  };
+  const setFilters = (filters: PortfolioViewState["filters"]) => update({ view, filters });
   const activeCount = Object.keys(emptyFilters).filter(
     (key) => key !== "query" && filters[key as keyof typeof filters],
   ).length;
@@ -65,7 +77,7 @@ export function Portfolio({
     [database, projects, filters],
   );
   const set = (key: keyof typeof filters, value: string) =>
-    setFilters((current) => ({ ...current, [key]: value }));
+    setFilters({ ...filters, [key]: value });
   return (
     <div className="os-section">
       <div className="os-portfolio-toolbar">
@@ -73,7 +85,7 @@ export function Portfolio({
           label="Visualização"
           options={{ cards: "Cards", table: "Tabela", schedule: "Cronograma" }}
           value={view}
-          onChange={setView}
+          onChange={(view) => update({ view, filters })}
           wrap
         />
         <span className="os-muted" role="status">
@@ -274,10 +286,12 @@ export function Portfolio({
               {filtered.map((item) => (
                 <tr
                   key={item.id}
-                  onClick={() => navigate(`/app/projects/${item.id}`)}
+                  onClick={() => navigate(`/app/projects/${item.id}`, item.id)}
                 >
                   <td>
-                    <strong>{item.name}</strong>
+                    <button type="button" className="os-project-table-link" data-project-source={item.id}>
+                      <strong data-motion-part="title">{item.name}</strong>
+                    </button>
                   </td>
                   <td>{projectClient(database, item)}</td>
                   <td>{userName(database, item.ownerId)}</td>

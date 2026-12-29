@@ -96,6 +96,72 @@ async function route(path) {
   });
 }
 const db = () => JSON.parse(localStorage.getItem("symos-database-v2"));
+
+test("project snapshots follow the selected card on open and return", async () => {
+  await mount();
+  await route("/app/projects");
+  await click(button("Cards"));
+  const search = document.querySelector('[aria-label="Buscar projetos"]');
+  const projectName = db().projects[0].name;
+  await input(search, projectName);
+  const card = document.querySelector(".os-project-card");
+  const projectId = card.dataset.projectSource;
+  const snapshots = [];
+  const capture = () =>
+    [...document.querySelectorAll("[data-route-snapshot]")].map((node) => [
+      node.dataset.routeSnapshot,
+      node.closest("[data-project-source]")?.dataset.projectSource ??
+        node.closest("[data-project-detail]")?.dataset.projectDetail,
+    ]);
+  document.startViewTransition = (update) => {
+    const before = capture();
+    const finished = Promise.resolve().then(() => {
+      update();
+      snapshots.push([before, capture()]);
+    });
+    return { ready: finished, finished, skipTransition() {} };
+  };
+  const media = window.matchMedia;
+  try {
+    await click(card);
+    assert.equal(document.querySelector("h1").textContent, projectName);
+    assert.equal(document.activeElement, document.querySelector("h1"));
+    await act(async () => {
+      const popped = new Promise((resolve) =>
+        window.addEventListener("popstate", resolve, { once: true }),
+      );
+      document.querySelector(".os-project-back button").click();
+      await popped;
+    });
+    assert.equal(snapshots.length, 2);
+    for (const [before, after] of snapshots) {
+      for (const frame of [before, after]) {
+        assert.ok(frame.some(([name, id]) => name === "project-title" && id === projectId));
+        assert.ok(frame.some(([name, id]) => name === "project-cover" && id === projectId));
+      }
+    }
+    const restored = document.querySelector(".os-project-card");
+    assert.equal(restored.dataset.projectSource, projectId);
+    assert.equal(document.activeElement, restored);
+    assert.equal(document.querySelector('[aria-label="Buscar projetos"]').value, projectName);
+    assert.equal(capture().length, 0);
+    window.matchMedia = (query) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener() {},
+      removeEventListener() {},
+    });
+    await click(restored);
+    assert.equal(document.querySelector("h1").textContent, projectName);
+    assert.equal(snapshots.length, 2);
+  } finally {
+    if (media) window.matchMedia = media;
+    else delete window.matchMedia;
+    delete document.startViewTransition;
+    await route("/app/projects");
+    await input(document.querySelector('[aria-label="Buscar projetos"]'), "");
+  }
+});
+
 test("all prototype workspace pages render and documents can be created, filtered and edited", async () => {
   await mount();
   for (const [path, title] of [

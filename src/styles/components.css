@@ -42,19 +42,34 @@ p {
 h1 {
   font-size: var(--text-display);
   line-height: 1.12;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
+  font-weight: 750;
   margin: var(--space-2) 0;
 }
 h2 {
-  font-size: var(--text-lg);
+  font-size: var(--text-section);
+  font-weight: 700;
+  line-height: 1.22;
   letter-spacing: -0.025em;
   margin-bottom: var(--space-2);
 }
 h3 {
   font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.35;
+  margin-bottom: var(--space-2);
 }
 p {
   line-height: 1.55;
+}
+.os-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .os-button,

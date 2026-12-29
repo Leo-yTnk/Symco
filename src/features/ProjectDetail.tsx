@@ -1,3 +1,4 @@
+import { ProjectCover } from "../components/os/ProjectCard";
 import { ProjectDangerZone } from "./ProjectDangerZone";
 import { EditRecordActions, Select } from "../components/os/Dropdown";
 import {
@@ -5,8 +6,8 @@ import {
   type GovernanceRecord,
 } from "./GovernanceRecordEditor";
 import { Badge, SegmentedControl } from "../components/os/controls";
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronDown, ChevronRight, Plus, Star } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { ArrowLeft, ChevronDown, Plus, Star } from "lucide-react";
 import type { WorkspaceActions } from "../application/useWorkspace";
 import { modules } from "../domain/catalog";
 import { TaskPanel } from "./TaskPanel";
@@ -14,7 +15,6 @@ import type { Database, Project, Task } from "../domain/model";
 import {
   approvalLabels,
   healthLabels,
-  projectStatusLabels,
   statusLabels,
   taskStatuses,
 } from "../domain/model";
@@ -52,11 +52,17 @@ export function ProjectDetail({
   project,
   actions,
   navigate,
+  pageHeading,
+  returnToProjects,
+  returnLabel,
 }: {
   database: Database;
   project: Project;
   actions: WorkspaceActions;
   navigate: (path: string) => void;
+  pageHeading: RefObject<HTMLHeadingElement>;
+  returnToProjects: () => void;
+  returnLabel: string;
 }) {
   const [section, setSection] = useState<keyof typeof sections>("overview");
   const [taskView, setTaskView] = useState<keyof typeof taskViews>("table");
@@ -223,34 +229,30 @@ export function ProjectDetail({
   );
   return (
     <div className="os-detail">
-      <div className="os-breadcrumb">
-        <button onClick={() => navigate("/app/projects")}>Projetos</button>
-        <ChevronRight size={14} />
-        {projectClient(database, project)}
-        <ChevronRight size={14} />
-        {project.name}
-      </div>
-      <div className="os-detail-title">
-        <div>
-          <Badge state={`status-${project.status}`}>
-            {projectStatusLabels[project.status]}
-          </Badge>
-          <p>
-            {project.description ||
-              "Adicione uma descrição para compartilhar o objetivo deste projeto."}
-          </p>
-        </div>
-        <button
-          className="os-icon-button"
-          aria-label={project.favorite ? "Remover favorito" : "Favoritar"}
-          title="Favoritar"
-          onClick={() =>
-            actions.updateProject(project.id, { favorite: !project.favorite })
-          }
-        >
-          <Star size={19} fill={project.favorite ? "#f5b942" : "none"} />
+      <div className="os-project-back">
+        <button type="button" className="os-link" onClick={returnToProjects}>
+          <ArrowLeft size={16} aria-hidden="true" /> {returnLabel}
         </button>
       </div>
+      <header className="os-project-header" data-project-detail={project.id}>
+        <ProjectCover database={database} project={project} />
+        <div className="os-detail-title">
+          <div>
+            <h1 ref={pageHeading} tabIndex={-1} data-motion-part="title">{project.name}</h1>
+            {project.description && <p>{project.description}</p>}
+          </div>
+          <button
+            className="os-icon-button"
+            aria-label={project.favorite ? "Remover favorito" : "Favoritar"}
+            title="Favoritar"
+            onClick={() =>
+              actions.updateProject(project.id, { favorite: !project.favorite })
+            }
+          >
+            <Star size={19} fill={project.favorite ? "#f5b942" : "none"} />
+          </button>
+        </div>
+      </header>
       <div className="os-project-summary">
         {[
           { label: "Responsável", value: userName(database, project.ownerId) },
@@ -306,18 +308,18 @@ export function ProjectDetail({
               setCreating(false);
             }}
           />
-          <section className="os-section">
-            <div className="os-section-head">
-              <div>
-                <h2>{sections[section]}</h2>
+          <section className="os-section" aria-labelledby="project-section-heading">
+            <h2 id="project-section-heading" className="os-sr-only">
+              {sections[section]}
+            </h2>
+            {(section === "overview" || section === "tasks") && (
+              <div className="os-section-head os-project-section-actions">
                 {section === "tasks" && (
                   <p>
                     {tasks.length} tarefas • {progress(database, project.id)}%
                     concluído
                   </p>
                 )}
-              </div>
-              {(section === "overview" || section === "tasks") && (
                 <button
                   className="os-button primary"
                   onClick={() => {
@@ -329,8 +331,8 @@ export function ProjectDetail({
                 >
                   <Plus size={15} /> Nova tarefa
                 </button>
-              )}
-            </div>
+              </div>
+            )}
             {section === "tasks" && (
               <SegmentedControl
                 label="Visualização de tarefas"

@@ -17,25 +17,19 @@ export function ProjectCard({
 }: {
   database: Database;
   project: Project;
-  navigate: (path: string) => void;
+  navigate: (path: string, projectId?: string) => void;
 }) {
   const value = progress(database, project.id);
   return (
     <button
       className="os-project-card"
-      onClick={() => navigate(`/app/projects/${project.id}`)}
+      data-project-source={project.id}
+      onClick={() => navigate(`/app/projects/${project.id}`, project.id)}
     >
-      <div className={`os-cover cover-${project.kind}`}>
-        <span>
-          {projectClient(database, project).slice(0, 2).toUpperCase()}
-        </span>
-        <Badge state={`status-${project.status}`}>
-          {projectStatusLabels[project.status]}
-        </Badge>
-      </div>
+      <ProjectCover database={database} project={project} />
       <div className="os-project-body">
+        <h3 data-motion-part="title">{project.name}</h3>
         <small>{projectClient(database, project)}</small>
-        <h3>{project.name}</h3>
         <p>{project.description}</p>
         <div className="os-project-meta">
           <span>{stageName(database, project)}</span>
@@ -67,5 +61,18 @@ export function ProjectCard({
         </footer>
       </div>
     </button>
+  );
+}
+
+export function ProjectCover({ database, project }: { database: Database; project: Project }) {
+  return (
+    <div className={`os-cover cover-${project.kind}`} data-motion-part="cover">
+      <span aria-hidden="true">
+        {projectClient(database, project).slice(0, 2).toUpperCase()}
+      </span>
+      <Badge state={`status-${project.status}`}>
+        {projectStatusLabels[project.status]}
+      </Badge>
+    </div>
   );
 }

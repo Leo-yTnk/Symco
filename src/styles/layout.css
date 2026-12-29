@@ -407,8 +407,8 @@
 }
 .os-main {
   padding: var(--space-8) var(--gutter) var(--space-12);
-  max-width: 1800px;
-  margin: auto;
+  max-width: 1520px;
+  margin-inline: auto;
 }
 .os-page-header {
   display: flex;
@@ -418,8 +418,11 @@
   flex-wrap: wrap;
   margin-bottom: var(--space-6);
 }
-.os-page-header small,
-.os-breadcrumb {
+.os-page-header h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.os-page-header small {
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -430,12 +433,13 @@
   font-size: var(--text-base);
   color: var(--muted);
   margin: 0;
+  max-width: 65ch;
+}
+.os-page-header p {
+  margin-top: var(--space-2);
 }
 .os-scrim {
   display: none;
-}
-.os-page-content {
-  animation: os-enter var(--duration-normal) var(--ease-out);
 }
 @media (max-width: 1200px) {
   .os-user > span:last-child {
