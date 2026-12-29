@@ -89,6 +89,8 @@
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
   --ease-layout: var(--ease-shared);
   --press-scale: 0.97;
+  --sidebar-press-scale: 0.94;
+  --sidebar-hover-scale: 1.06;
 }
 
 :root[data-theme="light"] {
@@ -146,6 +148,8 @@
   --duration-layout: 0ms;
   --duration-shared: 0ms;
   --press-scale: 1;
+  --sidebar-hover-scale: 1;
+  --sidebar-press-scale: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,5 +159,7 @@
     --duration-layout: 0ms;
     --duration-shared: 0ms;
     --press-scale: 1;
+    --sidebar-hover-scale: 1;
+    --sidebar-press-scale: 1;
   }
 }

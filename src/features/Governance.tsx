@@ -4,7 +4,8 @@ import {
   GovernanceRecordEditor,
   type GovernanceRecord,
 } from "./GovernanceRecordEditor";
-import { Button, SegmentedControl } from "../components/os/controls";
+import { Button } from "../components/os/controls";
+import { PageTabs } from "../components/os/PageTabs";
 import { formatDate, userName } from "../domain/selectors";
 import { Approvals } from "./Approvals";
 import { Quality } from "./Quality";
@@ -39,26 +40,23 @@ export function Governance({
   ).length;
 
   return (
-    <>
-      <SegmentedControl
-        label="Seções de governança"
-        wide
-        wrap
-        options={{
-          ...sections,
-          approvals: pending ? `Aprovações (${pending})` : sections.approvals,
-        }}
-        value={section}
-        onChange={(next) => {
-          if (next !== section) navigate(`${governancePath}/${next}`);
-        }}
-      />
+    <PageTabs
+      label="Seções de governança"
+      options={{
+        ...sections,
+        approvals: pending ? `Aprovações (${pending})` : sections.approvals,
+      }}
+      value={section}
+      onChange={(next) => {
+        if (next !== section) navigate(`${governancePath}/${next}`);
+      }}
+    >
       {section === "quality" && <Quality {...props} />}
       {section === "approvals" && <Approvals {...props} />}
       {(section === "risks" || section === "decisions") && (
         <Records key={section} section={section} {...props} />
       )}
-    </>
+    </PageTabs>
   );
 }
 

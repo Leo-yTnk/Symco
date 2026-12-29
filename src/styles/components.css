@@ -127,10 +127,6 @@ p {
 .os-icon-button,
 .os-mobile-menu,
 .os-link,
-.os-nav-group button,
-.os-modules button,
-.os-sidebar-bottom button,
-.os-tabs button,
 .os-view-tabs button,
 .os-project-card,
 .os-kanban-task,
@@ -167,10 +163,6 @@ p {
     .os-icon-button,
     .os-mobile-menu,
     .os-link,
-    .os-nav-group button,
-    .os-modules button,
-    .os-sidebar-bottom button,
-    .os-tabs button,
     .os-view-tabs button,
     .os-project-card,
     .os-kanban-task,
@@ -342,7 +334,6 @@ label.os-check input {
   color: var(--danger);
 }
 
-.os-tabs,
 .os-view-tabs {
   position: relative;
   isolation: isolate;
@@ -356,10 +347,6 @@ label.os-check input {
   border-radius: var(--radius-round);
   background: var(--surface-soft);
 }
-.os-tabs {
-  width: 100%;
-  margin-bottom: var(--space-3);
-}
 .os-view-tabs {
   margin-bottom: var(--space-3);
 }
@@ -368,7 +355,6 @@ label.os-check input {
 .os-action-row .os-view-tabs {
   margin-bottom: 0;
 }
-.os-tabs button,
 .os-view-tabs button {
   flex: none;
   border: 0;
@@ -380,10 +366,10 @@ label.os-check input {
   white-space: nowrap;
   font-weight: 650;
 }
-:is(.os-tabs, .os-view-tabs) button:focus-visible {
+.os-view-tabs button:focus-visible {
   outline-offset: -2px;
 }
-:is(.os-tabs, .os-view-tabs) button[aria-pressed="true"] {
+.os-view-tabs button[aria-pressed="true"] {
   color: var(--blue);
 }
 .os-segmented[data-wrap] {
@@ -406,9 +392,15 @@ label.os-check input {
     translate var(--duration-layout) var(--ease-layout),
     width var(--duration-layout) var(--ease-layout),
     height var(--duration-layout) var(--ease-layout);
+  translate: var(--indicator-x, 0px) var(--indicator-y, 0px);
+  width: var(--indicator-width, 0px);
+  height: var(--indicator-height, 0px);
 }
-.os-segment-marker[data-initial] {
+.os-segment-marker:not([data-ready]) {
   transition: none;
+}
+.os-view-tabs:not(:has(.os-segment-marker[data-ready])) [aria-pressed="true"] {
+  background-color: var(--blue-soft);
 }
 
 .os-progress {

@@ -1,9 +1,6 @@
-import {
-  Button,
-  SegmentedControl,
-  StatusSwitch,
-} from "../components/os/controls";
+import { Button, StatusSwitch } from "../components/os/controls";
 import { useState } from "react";
+import { PageTabs } from "../components/os/PageTabs";
 import { modules } from "../domain/catalog";
 import { type PageProps, Empty } from "./workspaceUi";
 import { type usePreferences } from "../application/usePreferences";
@@ -14,7 +11,7 @@ export const welcomePath = `${settingsPath}/welcome`;
 const tabs = {
   general: "Geral",
   preferences: "Preferências",
-  members: "Equipe e membros",
+  members: "Equipe",
   clients: "Clientes",
   modules: "Módulos",
   methodologies: "Metodologias",
@@ -47,21 +44,18 @@ export function SettingsPage({
   const workspace = database.workspaces.find((w) => w.id === workspaceId)!;
   const [message, setMessage] = useState("");
   return (
-    <>
-      <SegmentedControl
-        wide
-        wrap
-        options={tabs}
-        label="Configurações"
-        value={tab}
-        onChange={(option) => {
-          if (option === tab) return;
-          navigate(
-            option === "general" ? settingsPath : `${settingsPath}/${option}`,
-          );
-          setMessage("");
-        }}
-      />
+    <PageTabs
+      options={tabs}
+      label="Configurações"
+      value={tab}
+      onChange={(option) => {
+        if (option === tab) return;
+        navigate(
+          option === "general" ? settingsPath : `${settingsPath}/${option}`,
+        );
+        setMessage("");
+      }}
+    >
       <div className="os-settings-grid">
         {tab === "preferences" ? (
           <PreferencesPage {...personalPreferences} safeMode={safeMode} />
@@ -251,7 +245,7 @@ export function SettingsPage({
           {message}
         </p>
       )}
-    </>
+    </PageTabs>
   );
 }
 function ModuleSettings({

@@ -244,13 +244,28 @@ test("workspace governance keeps its navigation across tabs and accepts legacy l
   await route("/app/governance");
   const tabs = document.querySelector('[aria-label="Seções de governança"]');
   const quality = () => button("Qualidade");
-  assert.equal(quality().getAttribute("aria-pressed"), "true");
+  assert.equal(quality().getAttribute("aria-selected"), "true");
   const approvals = [...tabs.querySelectorAll("button")].find((tab) =>
     tab.textContent.startsWith("Aprovações"),
   );
   assert.match(approvals.textContent, /Aprovações \(\d+\)/);
+  assert.equal(tabs.getAttribute("role"), "tablist");
+  assert.equal(quality().tabIndex, 0);
+  await act(async () => quality().focus());
+  await act(async () => quality().dispatchEvent(new KeyboardEvent("keydown", {
+    key: "ArrowRight", bubbles: true, cancelable: true,
+  })));
+  assert.equal(document.activeElement, approvals);
+  assert.equal(approvals.tabIndex, 0);
+  assert.equal(quality().getAttribute("aria-selected"), "true");
   await click(approvals);
+  assert.equal(document.activeElement, approvals);
   assert.equal(location.hash, "#/app/governance/approvals");
+  const panel = document.getElementById(approvals.getAttribute("aria-controls"));
+  assert.equal(panel.getAttribute("role"), "tabpanel");
+  assert.equal(panel.getAttribute("aria-labelledby"), approvals.id);
+  assert.equal(panel.hidden, false);
+  assert.equal(document.getElementById(quality().getAttribute("aria-controls")).hidden, true);
   assert.equal(
     document.querySelector('[aria-label="Seções de governança"]'),
     tabs,
@@ -269,10 +284,29 @@ test("workspace governance keeps its navigation across tabs and accepts legacy l
     await route(path);
     assert.equal(document.querySelector("h1").textContent, "Governança");
     assert.equal(
-      tabs.querySelector('[aria-pressed="true"]').textContent,
+      tabs.querySelector('[aria-selected="true"]').textContent,
       label,
     );
   }
+});
+
+test("the compact sidebar keeps route buttons and module icons available", async () => {
+  await route("/app/governance");
+  await click(document.querySelector('[aria-label="Recolher menu"]'));
+  assert.ok(document.querySelector(".os-shell.os-collapsed"));
+  const sidebar = document.getElementById("workspace-navigation");
+  const projects = sidebar.querySelector('[aria-label="Projetos"]');
+  const mod = sidebar.querySelector('[aria-label="SymProduct"]');
+  assert.ok(projects.querySelector(".os-sidebar-item-icon"));
+  assert.ok(mod.querySelector(".os-sidebar-item-icon"));
+  assert.equal(sidebar.querySelectorAll('[aria-current="page"]').length, 1);
+  await click(projects);
+  assert.equal(projects.getAttribute("aria-current"), "page");
+  await click(mod);
+  assert.equal(mod.getAttribute("aria-current"), "page");
+  assert.equal(document.querySelector("h1").textContent, "SymProduct");
+  await click(sidebar.querySelector('[aria-label="Expandir menu"]'));
+  assert.equal(document.querySelector(".os-shell.os-collapsed"), null);
 });
 
 test("new quality records, approval requests and automation rules persist through the forms", async () => {

@@ -1,24 +1,18 @@
-import { Select } from "../components/os/Dropdown";
+import { WorkspaceSidebar } from "../components/os/WorkspaceSidebar";
+import { WorkspaceNotices } from "../components/os/WorkspaceNotices";
+import { WorkspaceTopBar } from "../components/os/WorkspaceTopBar";
 import { Button } from "../components/os/controls";
 import { useEffect, useRef, useState } from "react";
 import { useRouteMotion } from "./useRouteMotion";
 import {
   Zap,
   BarChart3,
-  Bell,
-  Check,
-  PanelLeftClose,
-  PanelLeftOpen,
   FileText,
   FolderKanban,
   LayoutDashboard,
-  Menu,
   Plus,
-  LogOut,
-  Search,
   Settings,
   ShieldCheck,
-  X,
 } from "lucide-react";
 import { usePreferences } from "../application/usePreferences";
 import { useWorkspace } from "../application/useWorkspace";
@@ -55,7 +49,6 @@ import type { DatabaseRepository } from "../repositories/databaseRepository";
 
 const navigation = [
   {
-    heading: "Visão geral",
     links: [{ label: "Visão Geral", path: "/app", icon: LayoutDashboard }],
   },
   {
@@ -84,7 +77,11 @@ const readPath = () => {
 };
 
 const searchable = (value: string) =>
-  value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+  value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
 
 export default function App({
   repository,
@@ -112,7 +109,6 @@ export default function App({
   const mobileMenu = useRef<HTMLButtonElement>(null);
   const mobileClose = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const searchResults = useRef<HTMLDivElement | null>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -140,17 +136,29 @@ export default function App({
       : loadOnboarding(),
   );
   const [tourOpen, setTourOpen] = useState(false);
-  const { path, navigate, returnToProjectList, projectOrigin } = useRouteMotion({
-    readPath,
-    workspaceId,
-    pageHeading,
-    animate: !!onboarding.completed && !mobileNav && !searchOpen && !notificationsOpen && !tourOpen,
-    closeOverlays: () => {
-      setMobileNav(false);
-      setSearchOpen(false);
-      setNotificationsOpen(false);
+  const { path, navigate, returnToProjectList, projectOrigin } = useRouteMotion(
+    {
+      readPath,
+      workspaceId,
+      pageHeading,
+      samePage: (from, to) =>
+        Boolean(
+          (governanceSection(from) && governanceSection(to)) ||
+            (settingsSection(from) && settingsSection(to)),
+        ),
+      animate:
+        !!onboarding.completed &&
+        !mobileNav &&
+        !searchOpen &&
+        !notificationsOpen &&
+        !tourOpen,
+      closeOverlays: () => {
+        setMobileNav(false);
+        setSearchOpen(false);
+        setNotificationsOpen(false);
+      },
     },
-  });
+  );
   const governanceTab = governanceSection(path);
   const settingsTab = settingsSection(path);
   const safeMode = path === preferencesSafePath;
@@ -164,7 +172,8 @@ export default function App({
   const portfolioKey = workspaceId + path;
   const portfolioMemory = {
     initialState: portfolioViews.current.get(portfolioKey),
-    remember: (state: PortfolioViewState) => portfolioViews.current.set(portfolioKey, state),
+    remember: (state: PortfolioViewState) =>
+      portfolioViews.current.set(portfolioKey, state),
   };
   const workspace =
     database.workspaces.find((item) => item.id === workspaceId) ||
@@ -193,7 +202,8 @@ export default function App({
         event.defaultPrevented ||
         mobileNav ||
         document.querySelector('[aria-modal="true"]')
-      ) return;
+      )
+        return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setSearchOpen(true);
@@ -291,8 +301,7 @@ export default function App({
         ...database.clients
           .filter(
             (item) =>
-              item.workspaceId === workspace.id &&
-              includesQuery(item.name),
+              item.workspaceId === workspace.id && includesQuery(item.name),
           )
           .map((item) => ({
             id: item.id,
@@ -315,8 +324,7 @@ export default function App({
         ...database.users
           .filter(
             (item) =>
-              workspace.memberIds.includes(item.id) &&
-              includesQuery(item.name),
+              workspace.memberIds.includes(item.id) && includesQuery(item.name),
           )
           .map((item) => ({
             id: item.id,
@@ -334,12 +342,13 @@ export default function App({
     navigate,
   };
   const projectOriginPath = projectOrigin?.path;
-  const returnLabel = projectOriginPath === "/app"
-    ? "Visão geral"
-    : modules.find((module) => projectOriginPath === `/app/modules/${module.id}`)?.name ?? "Projetos";
+  const returnLabel =
+    projectOriginPath === "/app"
+      ? "Visão geral"
+      : (modules.find(
+          (module) => projectOriginPath === `/app/modules/${module.id}`,
+        )?.name ?? "Projetos");
   const descriptions: Record<string, string> = {
-    [governancePath]:
-      "Acompanhe a qualidade, as aprovações, os riscos e as decisões dos projetos.",
     "/app/automations":
       "Conecte eventos e ações para simplificar o trabalho da equipe.",
   };
@@ -374,120 +383,22 @@ export default function App({
 
   return (
     <div className={`os-shell ${sidebar ? "" : "os-collapsed"}`}>
-      <aside
-        id="workspace-navigation"
-        className={`os-sidebar ${mobileNav ? "mobile-open" : ""}`}
-        role={mobileNav ? "dialog" : undefined}
-        aria-label={mobileNav ? "Menu do SymOS" : undefined}
-        aria-modal={mobileNav || undefined}
-        onKeyDown={(event) => {
-          if (!mobileNav) return;
-          if (event.key === "Escape") {
-            event.preventDefault();
-            closeMobileNav();
-          }
-          if (event.key !== "Tab") return;
-          const buttons = Array.from(
-            event.currentTarget.querySelectorAll("button"),
-          ).filter((button) => !button.disabled && button.getClientRects().length);
-          const first = buttons[0];
-          const last = buttons.at(-1);
-          if (event.shiftKey && event.target === first && last) {
-            event.preventDefault();
-            last.focus();
-          } else if (!event.shiftKey && event.target === last && first) {
-            event.preventDefault();
-            first.focus();
-          }
-        }}
-      >
-        <div className="os-sidebar-header">
-          <div className="os-brand">
-            <span>
-              sym<span>OS</span>
-            </span>
-            <small>by Symco</small>
-          </div>
-          <Button
-            variant="icon"
-            className="os-sidebar-toggle"
-            onClick={() => setSidebar((value) => !value)}
-            aria-label={sidebar ? "Recolher menu" : "Expandir menu"}
-            aria-controls="workspace-navigation"
-            aria-expanded={sidebar}
-          >
-            {sidebar ? (
-              <PanelLeftClose size={18} />
-            ) : (
-              <PanelLeftOpen size={18} />
-            )}
-          </Button>
-          {mobileNav && (
-            <button
-              ref={mobileClose}
-              className="os-mobile-menu os-mobile-close"
-              aria-label="Fechar menu"
-              onClick={closeMobileNav}
-            >
-              <X size={21} />
-            </button>
-          )}
-        </div>
-        <nav aria-label="Navegação principal">
-          {navigation.map((group) => (
-            <div className="os-nav-group" key={group.heading}>
-              <small>{group.heading}</small>
-              <div className="os-nav-list">
-                {group.links.map(({ label, path: target, icon: Icon }) => {
-                  const active =
-                    pagePath === target ||
-                    (target === "/app/projects" &&
-                      (isProjectsPage || !!project || path === "/app/projects/new"));
-                  return (
-                    <button
-                      data-tour={target === "/app/projects" ? "projects" : undefined}
-                      key={target}
-                      title={label}
-                      aria-label={label}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => navigate(target)}
-                    >
-                      <Icon size={17} />
-                      <span>{label}</span>
-                      {active && (
-                        <Check className="os-nav-current" size={14} aria-hidden="true" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-        <div className="os-modules">
-          <small>MÓDULOS SYMCO</small>
-          {modules
-            .filter((module) => workspace.moduleIds.includes(module.id))
-            .map((module) => (
-              <button
-                title={module.description}
-                key={module.id}
-                onClick={() => navigate(`/app/modules/${module.id}`)}
-              >
-                <span className="module-mark">✦</span>
-                <span>{module.name}</span>
-              </button>
-            ))}
-        </div>
-        {signOut && (
-          <div className="os-sidebar-bottom">
-            <button onClick={signOut} aria-label="Sair da conta">
-              <LogOut size={17} />
-              <span>Sair da conta</span>
-            </button>
-          </div>
-        )}
-      </aside>
+      <WorkspaceSidebar
+        groups={navigation}
+        moduleIds={workspace.moduleIds}
+        active={
+          isProjectsPage || project || path === "/app/projects/new"
+            ? "/app/projects"
+            : pagePath
+        }
+        expanded={sidebar}
+        mobileOpen={mobileNav}
+        mobileCloseRef={mobileClose}
+        onToggle={() => setSidebar((expanded) => !expanded)}
+        onClose={closeMobileNav}
+        navigate={navigate}
+        signOut={signOut}
+      />
       <div
         className="os-scrim"
         data-open={mobileNav}
@@ -496,169 +407,39 @@ export default function App({
       />
       <div
         className="os-workspace"
-        ref={(element) => { element?.toggleAttribute("inert", mobileNav); }}
+        ref={(element) => {
+          element?.toggleAttribute("inert", mobileNav);
+        }}
       >
-        <header className="os-topbar">
-          <button
-            ref={mobileMenu}
-            className="os-mobile-menu"
-            data-tour="mobile-menu"
-            aria-label={mobileNav ? "Fechar menu" : "Abrir menu"}
-            aria-controls="workspace-navigation"
-            aria-expanded={mobileNav}
-            onClick={() => setMobileNav((open) => !open)}
-          >
-            <Menu size={21} />
-          </button>
-          <div className="os-workspace-select" data-tour="workspace">
-            <span className="workspace-icon">S</span>
-            <Select
-              label="Workspace"
-              value={workspace.id}
-              onChange={(value) => selectWorkspace(value)}
-              options={database.workspaces.map((item) => ({
-                value: item.id,
-                label: item.name,
-              }))}
-            />
-          </div>
-          <div
-            className="os-search-wrap"
-            data-tour="search"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                searchInput.current?.focus();
-                setSearchOpen(false);
-              }
-            }}
-          >
-            <div className="os-search">
-              <Search size={16} />
-              <input
-                ref={searchInput}
-                id="global-search"
-                value={search}
-                onFocus={() => setSearchOpen(true)}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setSearchOpen(true);
-                }}
-                onKeyDown={(event) => {
-                  if ((event.key === "ArrowDown" || event.key === "Enter") && searchOpen) {
-                    const first = searchResults.current?.querySelector<HTMLButtonElement>("button");
-                    if (!first) return;
-                    event.preventDefault();
-                    if (event.key === "Enter") first.click();
-                    else first.focus();
-                  }
-                }}
-                placeholder="Buscar no workspace"
-                aria-label="Busca global"
-                aria-controls="workspace-search-results"
-              />
-              {search && (
-                <button
-                  type="button"
-                  className="os-search-clear"
-                  aria-label="Limpar busca"
-                  onClick={() => {
-                    setSearch("");
-                    searchInput.current?.focus();
-                    setSearchOpen(true);
-                  }}
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-            <div
-              id="workspace-search-results"
-              className="os-search-popover"
-              data-open={searchOpen}
-              aria-hidden={!searchOpen}
-              ref={(element) => {
-                searchResults.current = element;
-                element?.toggleAttribute("inert", !searchOpen);
-              }}
-            >
-              {matches.length ? (
-                matches.map((item) => (
-                  <button
-                    key={`${item.type}-${item.id}`}
-                    onClick={() => {
-                      navigate(item.path);
-                      setSearch("");
-                    }}
-                  >
-                    <span>{item.name}</span>
-                    <small>{item.type}</small>
-                  </button>
-                ))
-              ) : (
-                <p role="status">
-                  {query
-                    ? "Nenhum resultado encontrado."
-                    : "Busque por seção, projeto, tarefa, cliente, documento ou pessoa."}
-                </p>
-              )}
-            </div>
-          </div>
-          <Button
-            variant="icon"
-            aria-label="Notificações"
-            aria-expanded={notificationsOpen}
-            aria-controls="workspace-notifications"
-            onClick={() => setNotificationsOpen((value) => !value)}
-          >
-            <Bell size={18} />
-          </Button>
-          <div className="os-user">
-            <span className="os-avatar">
-              {currentUser.name
-                .split(" ")
-                .map((part) => part[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase()}
-            </span>
-            <span>{currentUser.name}</span>
-          </div>
-          <div
-            id="workspace-notifications"
-            className="os-notifications"
-            data-open={notificationsOpen}
-            aria-hidden={!notificationsOpen}
-            ref={(element) => {
-              element?.toggleAttribute("inert", !notificationsOpen);
-            }}
-          >
-            <strong>Atividades recentes</strong>
-            {database.activities
-              .filter((item) => item.workspaceId === workspace.id)
-              .slice(0, 5)
-              .map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    navigate(`/app/projects/${item.projectId}`);
-                    setNotificationsOpen(false);
-                  }}
-                >
-                  {item.summary}
-                </button>
-              ))}
-          </div>
-        </header>
+        <WorkspaceTopBar
+          mobileMenu={mobileMenu}
+          mobileOpen={mobileNav}
+          toggleMobile={() => setMobileNav((open) => !open)}
+          workspaceId={workspace.id}
+          workspaces={database.workspaces}
+          selectWorkspace={selectWorkspace}
+          userName={currentUser.name}
+          searchInput={searchInput}
+          search={search}
+          searchOpen={searchOpen}
+          setSearch={setSearch}
+          setSearchOpen={setSearchOpen}
+          matches={matches}
+          notificationsOpen={notificationsOpen}
+          toggleNotifications={() => setNotificationsOpen((open) => !open)}
+          activities={database.activities
+            .filter((item) => item.workspaceId === workspace.id)
+            .slice(0, 5)}
+          navigate={navigate}
+        />
         <main className="os-main">
           <div className="os-page-content" key={pagePath}>
             {!project && (
               <div className="os-page-header">
                 <div>
-                  <h1 ref={pageHeading} tabIndex={-1}>{title}</h1>
+                  <h1 ref={pageHeading} tabIndex={-1}>
+                    {title}
+                  </h1>
                   {descriptions[pagePath] && <p>{descriptions[pagePath]}</p>}
                 </div>
                 {(path === "/app" || isProjectsPage) && (
@@ -757,41 +538,7 @@ export default function App({
             )}
           </div>
         </main>
-        <div className="os-notices">
-          <span className="os-operation-announcement" role="status">
-            {actions.operation?.message}
-          </span>
-          {actions.operation && (
-            <div className="os-operation">
-              <span>{actions.operation.message}</span>
-              {actions.operation.canUndo && (
-                <Button onClick={actions.undoOperation}>Desfazer</Button>
-              )}
-              {!actions.operation.pending && (
-                <Button
-                  variant="icon"
-                  aria-label="Fechar aviso"
-                  onClick={actions.dismissOperation}
-                >
-                  <X size={15} />
-                </Button>
-              )}
-            </div>
-          )}
-          {(actions.error || accountError) && (
-            <div className="os-error" role="alert">
-              {actions.error || accountError}
-              {actions.conflict && (
-                <button onClick={() => location.reload()}>Recarregar</button>
-              )}
-              {actions.error && (
-                <button onClick={actions.dismissError} aria-label="Fechar">
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        <WorkspaceNotices actions={actions} accountError={accountError} />
       </div>
       {tourOpen && (
         <Tutorial
