@@ -1,10 +1,5 @@
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  type ComponentPropsWithoutRef,
-  type ReactNode,
-} from "react";
+import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useSelectionIndicator } from "./useSelectionIndicator";
 
 type ButtonProps = ComponentPropsWithoutRef<"button"> & {
   variant?: "secondary" | "primary" | "danger" | "icon" | "link";
@@ -95,7 +90,6 @@ export function SegmentedControl<Value extends string>({
   value,
   onChange,
   label,
-  wide,
   wrap,
   ...props
 }: {
@@ -103,55 +97,26 @@ export function SegmentedControl<Value extends string>({
   value: Value;
   onChange: (value: Value) => void;
   label: string;
-  wide?: boolean;
   wrap?: boolean;
   "data-tour"?: string;
 }) {
-  const active = useRef<HTMLButtonElement>(null);
-  const marker = useRef<HTMLSpanElement>(null);
-
-  useLayoutEffect(() => {
-    const button = active.current;
-    const indicator = marker.current;
-    const group = indicator?.parentElement;
-    if (!button || !indicator || !group) return;
-    const position = () => {
-      indicator.style.translate = `${button.offsetLeft}px ${button.offsetTop}px`;
-      indicator.style.height = `${button.offsetHeight}px`;
-      indicator.style.width = `${button.offsetWidth}px`;
-      if (indicator.hasAttribute("data-initial")) {
-        indicator.getBoundingClientRect();
-        indicator.removeAttribute("data-initial");
-      }
-    };
-    position();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(position);
-    observer.observe(group);
-    for (const option of group.querySelectorAll("button"))
-      observer.observe(option);
-    return () => observer.disconnect();
-  }, [value]);
+  const { track, indicator } = useSelectionIndicator(value);
 
   return (
     <div
       {...props}
-      className={`os-segmented ${wide ? "os-tabs" : "os-view-tabs"}`}
+      className="os-segmented os-view-tabs"
+      ref={track}
       data-wrap={wrap || undefined}
       role="group"
       aria-label={label}
     >
-      <span
-        ref={marker}
-        className="os-segment-marker"
-        data-initial=""
-        aria-hidden="true"
-      />
+      <span ref={indicator} className="os-segment-marker" aria-hidden="true" />
       {(Object.keys(options) as Value[]).map((option) => (
         <button
           key={option}
           type="button"
-          ref={option === value ? active : undefined}
+          data-indicator-anchor={option === value}
           aria-pressed={option === value}
           onClick={() => onChange(option)}
         >

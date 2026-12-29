@@ -1,0 +1,90 @@
+.os-page-tabs-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin-bottom: var(--space-4);
+  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px
+    no-repeat;
+}
+.os-page-tabs {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  gap: clamp(var(--space-1), 1.5vw, var(--space-4));
+}
+.os-page-tabs [role="tab"] {
+  position: relative;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: transparent;
+  color: var(--muted);
+  min-height: var(--tap-size);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+  font-weight: 650;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+.os-page-tabs [role="tab"]:focus-visible {
+  outline-offset: -3px;
+}
+.os-page-tabs [role="tab"][aria-selected="true"] {
+  color: var(--blue);
+}
+@media (hover: hover) {
+  .os-page-tabs [role="tab"]:hover {
+    background-color: var(--blue-soft);
+  }
+}
+.os-page-tab-indicator {
+  position: absolute;
+  inset: auto auto 0 0;
+  height: 3px;
+  width: var(--indicator-width, 0px);
+  translate: var(--indicator-x, 0px) 0;
+  border-radius: var(--radius-round);
+  background: var(--blue);
+  pointer-events: none;
+  z-index: 1;
+}
+.os-page-tab-indicator[data-ready] {
+  transition:
+    translate var(--duration-layout) var(--ease-layout),
+    width var(--duration-layout) var(--ease-layout);
+}
+.os-page-tabs:not(:has(.os-page-tab-indicator[data-ready]))
+  [aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-2) 0;
+  height: 3px;
+  border-radius: var(--radius-round);
+  background: var(--blue);
+}
+.os-page-tab-panel {
+  min-width: 0;
+}
+.os-page-tab-panel:not([hidden]) {
+  animation: os-tab-panel-in var(--duration-normal) var(--ease-out);
+}
+@keyframes os-tab-panel-in {
+  from {
+    opacity: 0.55;
+  }
+}
+@media (forced-colors: active) {
+  .os-page-tabs [aria-selected="true"] {
+    color: LinkText;
+  }
+  .os-page-tab-indicator,
+  .os-page-tabs [aria-selected="true"]::after {
+    background: LinkText;
+    forced-color-adjust: none;
+  }
+  .os-sidebar-item[aria-current="page"] {
+    color: LinkText;
+    border: 1px solid LinkText;
+  }
+}

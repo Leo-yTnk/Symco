@@ -1,14 +1,26 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "../application/usePreferences";
 
-type ProjectOrigin = { path: string; projectId: string; top: number; workspaceId: string };
+type ProjectOrigin = {
+  path: string;
+  projectId: string;
+  top: number;
+  workspaceId: string;
+};
 type Destination = { top: number; focusProject?: string };
 
 function findProject(layout: "source" | "detail", id: string) {
   const attribute = "data-project-" + layout;
-  return Array.from(document.querySelectorAll<HTMLElement>("[" + attribute + "]"))
-    .find((element) => element.getAttribute(attribute) === id);
+  return Array.from(
+    document.querySelectorAll<HTMLElement>("[" + attribute + "]"),
+  ).find((element) => element.getAttribute(attribute) === id);
 }
 
 function getProjectOrigin(workspaceId: string) {
@@ -20,12 +32,14 @@ export function useRouteMotion({
   readPath,
   workspaceId,
   pageHeading,
+  samePage,
   animate,
   closeOverlays,
 }: {
   readPath: () => string;
   workspaceId: string;
   pageHeading: RefObject<HTMLHeadingElement>;
+  samePage: (from: string, to: string) => boolean;
   animate: boolean;
   closeOverlays: () => void;
 }) {
@@ -46,7 +60,11 @@ export function useRouteMotion({
     (focus ?? pageHeading.current)?.focus({ preventScroll: true });
   }, [path, pageHeading]);
 
-  function changeRoute(next: string, from: ProjectOrigin | undefined, to: ProjectOrigin | undefined) {
+  function changeRoute(
+    next: string,
+    from: ProjectOrigin | undefined,
+    to: ProjectOrigin | undefined,
+  ) {
     closeOverlays();
     if (next === requested.current) return;
     const previousPath = requested.current;
@@ -56,14 +74,26 @@ export function useRouteMotion({
     const opening = to?.path === previousPath ? to : undefined;
     current.current?.cancel();
     if (next === path) return;
+    if (samePage(path, next)) {
+      setPath(next);
+      return;
+    }
 
     const commit = () => {
-      pendingFocus.current = { top: returning?.top ?? 0, focusProject: returning?.projectId };
+      pendingFocus.current = {
+        top: returning?.top ?? 0,
+        focusProject: returning?.projectId,
+      };
       setPath(next);
     };
 
     const page = document.querySelector<HTMLElement>(".os-page-content");
-    if (!page || !animate || !document.startViewTransition || prefersReducedMotion()) {
+    if (
+      !page ||
+      !animate ||
+      !document.startViewTransition ||
+      prefersReducedMotion()
+    ) {
       commit();
       return;
     }
@@ -75,12 +105,25 @@ export function useRouteMotion({
       marked.add(element);
     };
     const markPage = () => {
-      mark(document.querySelector<HTMLElement>(".os-page-content"), "workspace-page");
+      mark(
+        document.querySelector<HTMLElement>(".os-page-content"),
+        "workspace-page",
+      );
       mark(document.querySelector<HTMLElement>(".os-topbar"), "workspace-bar");
     };
-    const markProject = (element: HTMLElement | undefined, includeCover: boolean) => {
-      mark(element?.querySelector<HTMLElement>('[data-motion-part="title"]'), "project-title");
-      if (includeCover) mark(element?.querySelector<HTMLElement>('[data-motion-part="cover"]'), "project-cover");
+    const markProject = (
+      element: HTMLElement | undefined,
+      includeCover: boolean,
+    ) => {
+      mark(
+        element?.querySelector<HTMLElement>('[data-motion-part="title"]'),
+        "project-title",
+      );
+      if (includeCover)
+        mark(
+          element?.querySelector<HTMLElement>('[data-motion-part="cover"]'),
+          "project-cover",
+        );
     };
     const cleanup = () => {
       for (const element of marked) delete element.dataset.routeSnapshot;
@@ -88,10 +131,12 @@ export function useRouteMotion({
     };
 
     const id = returning?.projectId ?? opening?.projectId;
-    const source = id && previousPath === path
-      ? findProject(returning ? "detail" : "source", id)
-      : undefined;
-    const includeCover = !!returning || !!source?.querySelector('[data-motion-part="cover"]');
+    const source =
+      id && previousPath === path
+        ? findProject(returning ? "detail" : "source", id)
+        : undefined;
+    const includeCover =
+      !!returning || !!source?.querySelector('[data-motion-part="cover"]');
     markPage();
     markProject(source, includeCover);
     let cancelled = false;
@@ -99,7 +144,11 @@ export function useRouteMotion({
       if (cancelled) return;
       flushSync(commit);
       markPage();
-      if (id && source) markProject(findProject(returning ? "source" : "detail", id), includeCover);
+      if (id && source)
+        markProject(
+          findProject(returning ? "source" : "detail", id),
+          includeCover,
+        );
     });
     const active = {
       cancel: () => {
@@ -131,7 +180,8 @@ export function useRouteMotion({
   }
 
   useEffect(() => {
-    const sync = () => changeRoute(readPath(), origin.current, getProjectOrigin(workspaceId));
+    const sync = () =>
+      changeRoute(readPath(), origin.current, getProjectOrigin(workspaceId));
     window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
     return () => {
@@ -142,7 +192,8 @@ export function useRouteMotion({
 
   useEffect(() => () => current.current?.cancel(), []);
 
-  const projectOrigin = origin.current?.workspaceId === workspaceId ? origin.current : undefined;
+  const projectOrigin =
+    origin.current?.workspaceId === workspaceId ? origin.current : undefined;
   return {
     path,
     navigate,
