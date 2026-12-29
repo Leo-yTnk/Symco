@@ -198,6 +198,11 @@ export function useRouteMotion({
     path,
     navigate,
     projectOrigin,
+    replaceRoute: (next: string) => {
+      if (next === requested.current) return;
+      history.replaceState(history.state, "", "#" + next);
+      changeRoute(next, origin.current, origin.current);
+    },
     returnToProjectList: () => {
       if (projectOrigin) history.back();
       else navigate("/app/projects");

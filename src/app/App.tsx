@@ -19,7 +19,7 @@ import { useWorkspace } from "../application/useWorkspace";
 import { modules } from "../domain/catalog";
 import { Dashboard } from "../features/Dashboard";
 import { Portfolio, type PortfolioViewState } from "../features/Portfolio";
-import { ProjectDetail } from "../features/ProjectDetail";
+import { ProjectDetail, projectLocation } from "../features/ProjectDetail";
 import { NewProject } from "../features/NewProject";
 import { Documents } from "../features/Documents";
 import { Automations } from "../features/Automations";
@@ -136,14 +136,15 @@ export default function App({
       : loadOnboarding(),
   );
   const [tourOpen, setTourOpen] = useState(false);
-  const { path, navigate, returnToProjectList, projectOrigin } = useRouteMotion(
+  const { path: route, navigate, replaceRoute, returnToProjectList, projectOrigin } = useRouteMotion(
     {
       readPath,
       workspaceId,
       pageHeading,
       samePage: (from, to) =>
         Boolean(
-          (governanceSection(from) && governanceSection(to)) ||
+          from.split("?", 1)[0] === to.split("?", 1)[0] ||
+            (governanceSection(from) && governanceSection(to)) ||
             (settingsSection(from) && settingsSection(to)),
         ),
       animate:
@@ -159,6 +160,8 @@ export default function App({
       },
     },
   );
+  const [path, queryString] = route.split("?");
+  const routeParams = new URLSearchParams(queryString);
   const governanceTab = governanceSection(path);
   const settingsTab = settingsSection(path);
   const safeMode = path === preferencesSafePath;
@@ -169,7 +172,7 @@ export default function App({
       ? settingsPath
       : path;
   const portfolioViews = useRef(new Map<string, PortfolioViewState>());
-  const portfolioKey = workspaceId + path;
+  const portfolioKey = workspaceId + route;
   const portfolioMemory = {
     initialState: portfolioViews.current.get(portfolioKey),
     remember: (state: PortfolioViewState) =>
@@ -296,7 +299,7 @@ export default function App({
             id: item.id,
             name: item.title,
             type: "Tarefa",
-            path: `/app/projects/${item.projectId}`,
+            path: projectLocation(item.projectId, "tasks", item.id),
           })),
         ...database.clients
           .filter(
@@ -307,7 +310,7 @@ export default function App({
             id: item.id,
             name: item.name,
             type: "Cliente",
-            path: "/app/projects",
+            path: `/app/projects?${new URLSearchParams({ client: item.id })}`,
           })),
         ...database.attachments
           .filter(
@@ -319,7 +322,7 @@ export default function App({
             id: item.id,
             name: item.title,
             type: "Documento",
-            path: `/app/projects/${item.projectId}`,
+            path: `/app/documents?${new URLSearchParams({ document: item.id })}`,
           })),
         ...database.users
           .filter(
@@ -330,7 +333,7 @@ export default function App({
             id: item.id,
             name: item.name,
             type: "Pessoa",
-            path: "/app/settings",
+            path: `${settingsPath}/members`,
           })),
       ].slice(0, 8)
     : [];
@@ -430,7 +433,10 @@ export default function App({
           activities={database.activities
             .filter((item) => item.workspaceId === workspace.id)
             .slice(0, 5)}
-          navigate={navigate}
+          navigate={(next) => {
+            if (project && next.split("?", 1)[0] === path) replaceRoute(next);
+            else navigate(next);
+          }}
         />
         <main className="os-main">
           <div className="os-page-content" key={pagePath}>
@@ -472,7 +478,30 @@ export default function App({
                       ? "table"
                       : "cards"
                 }
+                initialClient={
+                  database.clients.find(
+                    (client) =>
+                      client.id === routeParams.get("client") &&
+                      client.workspaceId === workspace.id,
+                  )?.id
+                }
                 {...portfolioMemory}
+                remember={(state) => {
+                  const client = state.filters.client;
+                  if (
+                    path !== "/app/projects" ||
+                    !routeParams.has("client") ||
+                    client === routeParams.get("client")
+                  ) {
+                    portfolioMemory.remember(state);
+                    return;
+                  }
+                  const next = client
+                    ? `${path}?${new URLSearchParams({ client })}`
+                    : path;
+                  portfolioViews.current.set(workspaceId + next, state);
+                  replaceRoute(next);
+                }}
                 key={portfolioKey}
               />
             )}
@@ -488,6 +517,9 @@ export default function App({
             {project && (
               <ProjectDetail
                 key={project.id}
+                sectionParam={routeParams.get("section")}
+                taskId={routeParams.get("task")}
+                replaceRoute={replaceRoute}
                 database={database}
                 project={project}
                 actions={actions}
@@ -497,7 +529,13 @@ export default function App({
                 returnLabel={returnLabel}
               />
             )}
-            {path === "/app/documents" && <Documents {...pageProps} />}
+            {path === "/app/documents" && (
+              <Documents
+                {...pageProps}
+                focusedId={routeParams.get("document")}
+                closeFocused={() => replaceRoute("/app/documents")}
+              />
+            )}
             {path === "/app/automations" && <Automations {...pageProps} />}
             {path === "/app/reports" && <Reports {...pageProps} />}
             {settingsTab && (
