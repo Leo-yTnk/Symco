@@ -12,8 +12,7 @@
   pointer-events: none;
 }
 ::view-transition-group(workspace-page) {
-  animation-duration: var(--duration-normal);
-  animation-timing-function: var(--ease-out);
+  animation: none;
 }
 ::view-transition-group(project-cover),
 ::view-transition-group(project-title) {
