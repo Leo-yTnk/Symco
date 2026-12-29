@@ -887,3 +887,41 @@
   margin: var(--space-1) 0 0;
   color: var(--muted);
 }
+
+.os-filter-panel {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.os-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.os-filter-bar > .os-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.os-filter-bar > .os-button {
+  white-space: nowrap;
+}
+.os-filter-bar > .os-button[aria-expanded="true"] {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.os-filter-panel .os-filters {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-soft);
+}
+.os-filter-panel .os-filters label:first-child {
+  flex-basis: 126px;
+}
+.os-dashboard-details {
+  display: grid;
+  gap: var(--space-3);
+}

@@ -2,6 +2,7 @@ import { Metric } from "../components/os/controls";
 import {
   ArrowRight,
   CircleAlert,
+  ChevronDown,
   Clock3,
   FolderKanban,
   Flag,
@@ -147,7 +148,6 @@ export function Dashboard({
           <div className="os-section-head">
             <div>
               <h2>Projetos em destaque</h2>
-              <p>Acompanhe o que está em andamento.</p>
             </div>
             <button
               className="os-link"
@@ -177,98 +177,127 @@ export function Dashboard({
             </div>
           )}
         </section>
-        <section className="os-section os-methodology">
-          <div className="os-section-head">
-            <div>
-              <h2>Etapas de trabalho</h2>
-              <p>Metodologia configurada no workspace.</p>
-            </div>
-          </div>
-          <div className="os-stage-track">
-            {database.methodologies
-              .find((item) => item.workspaceId === projects[0]?.workspaceId)
-              ?.stages.map((stage) => (
-                <div key={stage.id}>
-                  <span>{stage.order + 1}</span>
-                  <strong>{stage.name}</strong>
-                  <small>
-                    {
-                      projects.filter(
-                        (project) => project.currentStageId === stage.id,
-                      ).length
-                    }{" "}
-                    projetos
-                  </small>
+        <details className="os-compact-details">
+          <summary>
+            Detalhes do portfólio <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="os-dashboard-details">
+            <section className="os-section os-methodology">
+              <div className="os-section-head">
+                <div>
+                  <h2>Etapas de trabalho</h2>
+                  <p>Metodologia configurada no workspace.</p>
                 </div>
-              )) || <p>Crie um projeto para começar.</p>}
+              </div>
+              <div className="os-stage-track">
+                {database.methodologies
+                  .find((item) => item.workspaceId === projects[0]?.workspaceId)
+                  ?.stages.map((stage) => (
+                    <div key={stage.id}>
+                      <span>{stage.order + 1}</span>
+                      <strong>{stage.name}</strong>
+                      <small>
+                        {
+                          projects.filter(
+                            (project) => project.currentStageId === stage.id,
+                          ).length
+                        }{" "}
+                        projetos
+                      </small>
+                    </div>
+                  )) || <p>Crie um projeto para começar.</p>}
+              </div>
+            </section>
+            <section className="os-section">
+              <div className="os-section-head">
+                <h2>Módulos do ecossistema Symco</h2>
+              </div>
+              <div className="os-module-grid">
+                {modules
+                  .filter((module) =>
+                    projects.some((project) =>
+                      project.moduleIds.includes(module.id),
+                    ),
+                  )
+                  .map((module) => (
+                    <div key={module.id}>
+                      <strong>{module.name}</strong>
+                      <p>{module.description}</p>
+                      <button
+                        className="os-link"
+                        onClick={() => navigate(`/app/modules/${module.id}`)}
+                      >
+                        Explorar projetos <ArrowRight size={13} />
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            </section>
+            <section className="os-section">
+              <div className="os-section-head">
+                <h2>Saúde do portfólio</h2>
+              </div>
+              <div className="os-health-summary">
+                {(["on_track", "attention", "at_risk", "blocked"] as const).map(
+                  (status) => (
+                    <div key={status}>
+                      <span className={`health-dot ${status}`} />
+                      <strong>
+                        {projects.filter((item) => item.health === status).length}
+                      </strong>
+                      <small>
+                        {
+                          {
+                            on_track: "No prazo",
+                            attention: "Atenção",
+                            at_risk: "Em risco",
+                            blocked: "Bloqueado",
+                          }[status]
+                        }
+                      </small>
+                    </div>
+                  ),
+                )}
+              </div>
+              <p className="os-muted">
+                Progresso médio:{" "}
+                {projects.length
+                  ? Math.round(
+                      projects.reduce(
+                        (sum, item) => sum + progress(database, item.id),
+                        0,
+                      ) / projects.length,
+                    )
+                  : 0}
+                %
+              </p>
+            </section>
           </div>
-        </section>
-        <section className="os-section">
-          <div className="os-section-head">
-            <h2>Módulos do ecossistema Symco</h2>
-          </div>
-          <div className="os-module-grid">
-            {modules
-              .filter((module) =>
-                projects.some((project) =>
-                  project.moduleIds.includes(module.id),
-                ),
-              )
-              .map((module) => (
-                <div key={module.id}>
-                  <strong>{module.name}</strong>
-                  <p>{module.description}</p>
-                  <button
-                    className="os-link"
-                    onClick={() => navigate(`/app/modules/${module.id}`)}
-                  >
-                    Explorar projetos <ArrowRight size={13} />
-                  </button>
-                </div>
-              ))}
-          </div>
-        </section>
-        <section className="os-section">
-          <div className="os-section-head">
-            <h2>Saúde do portfólio</h2>
-          </div>
-          <div className="os-health-summary">
-            {(["on_track", "attention", "at_risk", "blocked"] as const).map(
-              (status) => (
-                <div key={status}>
-                  <span className={`health-dot ${status}`} />
-                  <strong>
-                    {projects.filter((item) => item.health === status).length}
-                  </strong>
-                  <small>
-                    {
-                      {
-                        on_track: "No prazo",
-                        attention: "Atenção",
-                        at_risk: "Em risco",
-                        blocked: "Bloqueado",
-                      }[status]
-                    }
-                  </small>
-                </div>
-              ),
-            )}
-          </div>
-          <p className="os-muted">
-            Progresso médio:{" "}
-            {projects.length
-              ? Math.round(
-                  projects.reduce(
-                    (sum, item) => sum + progress(database, item.id),
-                    0,
-                  ) / projects.length,
-                )
-              : 0}
-            %
-          </p>
-        </section>
+        </details>
       </div>
       <aside className="os-rail">
+        <section className="os-section">
+          <div className="os-section-head">
+            <h2>Próximos marcos</h2>
+          </div>
+          {upcoming.length ? (
+            upcoming.map((item) => (
+              <button
+                className="os-feed-item"
+                key={item.id}
+                onClick={() => navigate(`/app/projects/${item.projectId}`)}
+              >
+                <Clock3 size={16} />
+                <span>
+                  <strong>{item.title}</strong>
+                  <small>{formatDate(item.date)}</small>
+                </span>
+              </button>
+            ))
+          ) : (
+            <p className="os-muted">Nenhum prazo próximo.</p>
+          )}
+        </section>
         <section className="os-section">
           <div className="os-section-head">
             <h2>Atividades recentes</h2>
@@ -292,28 +321,6 @@ export function Dashboard({
             ))
           ) : (
             <p className="os-muted">Ações dos projetos aparecerão aqui.</p>
-          )}
-        </section>
-        <section className="os-section">
-          <div className="os-section-head">
-            <h2>Próximos marcos</h2>
-          </div>
-          {upcoming.length ? (
-            upcoming.map((item) => (
-              <button
-                className="os-feed-item"
-                key={item.id}
-                onClick={() => navigate(`/app/projects/${item.projectId}`)}
-              >
-                <Clock3 size={16} />
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>{formatDate(item.date)}</small>
-                </span>
-              </button>
-            ))
-          ) : (
-            <p className="os-muted">Nenhum prazo próximo.</p>
           )}
         </section>
       </aside>
