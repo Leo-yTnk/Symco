@@ -595,15 +595,14 @@ export function Documents(props: PageProps) {
         </section>
       </div>
       <aside className="os-rail">
-        <section className="os-section">
-          <h2>Documento em destaque</h2>
+        <section className="os-section" aria-label="Documento em destaque">
           {featured ? (
             <>
               <div className="os-document-preview">
                 <FileText size={54} />
                 <span>{featured.type}</span>
               </div>
-              <h3>{featured.title}</h3>
+              <h2>{featured.title}</h2>
               <p className="os-muted">
                 {projectName(featured.projectId)} · v{featured.version || "1.0"}
               </p>

@@ -1,6 +1,7 @@
 import { Select } from "../components/os/Dropdown";
 import { Button } from "../components/os/controls";
 import { useEffect, useRef, useState } from "react";
+import { useRouteMotion } from "./useRouteMotion";
 import {
   Zap,
   BarChart3,
@@ -23,7 +24,7 @@ import { usePreferences } from "../application/usePreferences";
 import { useWorkspace } from "../application/useWorkspace";
 import { modules } from "../domain/catalog";
 import { Dashboard } from "../features/Dashboard";
-import { Portfolio } from "../features/Portfolio";
+import { Portfolio, type PortfolioViewState } from "../features/Portfolio";
 import { ProjectDetail } from "../features/ProjectDetail";
 import { NewProject } from "../features/NewProject";
 import { Documents } from "../features/Documents";
@@ -75,6 +76,13 @@ const navigation = [
   },
 ];
 
+const readPath = () => {
+  const route = location.hash.startsWith("#/")
+    ? location.hash.slice(1)
+    : location.pathname;
+  return route.startsWith("/app") ? route : "/app";
+};
+
 const searchable = (value: string) =>
   value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
@@ -92,22 +100,6 @@ export default function App({
   const actions = useWorkspace(repository);
   const cloud = accountReady !== undefined;
   const { database } = actions;
-  const readPath = () => {
-    const route = location.hash.startsWith("#/")
-      ? location.hash.slice(1)
-      : location.pathname;
-    return route.startsWith("/app") ? route : "/app";
-  };
-  const [path, setPath] = useState(readPath);
-  const governanceTab = governanceSection(path);
-  const settingsTab = settingsSection(path);
-  const safeMode = path === preferencesSafePath;
-  const personalPreferences = usePreferences(safeMode);
-  const pagePath = governanceTab
-    ? governancePath
-    : settingsTab
-      ? settingsPath
-      : path;
   const currentUser = database.users[0];
   const [workspaceId, setWorkspaceId] = useState(
     () =>
@@ -148,26 +140,38 @@ export default function App({
       : loadOnboarding(),
   );
   const [tourOpen, setTourOpen] = useState(false);
+  const { path, navigate, returnToProjectList, projectOrigin } = useRouteMotion({
+    readPath,
+    workspaceId,
+    pageHeading,
+    animate: !!onboarding.completed && !mobileNav && !searchOpen && !notificationsOpen && !tourOpen,
+    closeOverlays: () => {
+      setMobileNav(false);
+      setSearchOpen(false);
+      setNotificationsOpen(false);
+    },
+  });
+  const governanceTab = governanceSection(path);
+  const settingsTab = settingsSection(path);
+  const safeMode = path === preferencesSafePath;
+  const personalPreferences = usePreferences(safeMode);
+  const pagePath = governanceTab
+    ? governancePath
+    : settingsTab
+      ? settingsPath
+      : path;
+  const portfolioViews = useRef(new Map<string, PortfolioViewState>());
+  const portfolioKey = workspaceId + path;
+  const portfolioMemory = {
+    initialState: portfolioViews.current.get(portfolioKey),
+    remember: (state: PortfolioViewState) => portfolioViews.current.set(portfolioKey, state),
+  };
   const workspace =
     database.workspaces.find((item) => item.id === workspaceId) ||
     database.workspaces[0];
   const projects = database.projects.filter(
     (project) => project.workspaceId === workspace.id,
   );
-  const navigate = (next: string) => {
-    history.pushState({}, "", `#${next}`);
-    setPath(next);
-    setMobileNav(false);
-    setSearchOpen(false);
-    setNotificationsOpen(false);
-    window.scrollTo({ top: 0, behavior: "instant" });
-    if (mobileNav || searchOpen) {
-      window.requestAnimationFrame?.(() =>
-        pageHeading.current?.focus({ preventScroll: true }),
-      );
-    }
-  };
-
   const closeMobileNav = () => {
     setMobileNav(false);
     window.requestAnimationFrame?.(() => mobileMenu.current?.focus());
@@ -183,15 +187,6 @@ export default function App({
     return () => viewport?.removeEventListener("change", closeOnDesktop);
   }, [mobileNav]);
 
-  useEffect(() => {
-    const onPop = () => setPath(readPath());
-    window.addEventListener("popstate", onPop);
-    window.addEventListener("hashchange", onPop);
-    return () => {
-      window.removeEventListener("popstate", onPop);
-      window.removeEventListener("hashchange", onPop);
-    };
-  }, []);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (
@@ -338,14 +333,15 @@ export default function App({
     actions,
     navigate,
   };
+  const projectOriginPath = projectOrigin?.path;
+  const returnLabel = projectOriginPath === "/app"
+    ? "Visão geral"
+    : modules.find((module) => projectOriginPath === `/app/modules/${module.id}`)?.name ?? "Projetos";
   const descriptions: Record<string, string> = {
     [governancePath]:
       "Acompanhe a qualidade, as aprovações, os riscos e as decisões dos projetos.",
     "/app/automations":
       "Conecte eventos e ações para simplificar o trabalho da equipe.",
-    "/app/reports": "Transforme dados dos projetos em informação para decidir.",
-    [settingsPath]:
-      "Gerencie o workspace, os módulos e suas preferências de interface.",
   };
   const title =
     path === "/app"
@@ -659,23 +655,23 @@ export default function App({
         </header>
         <main className="os-main">
           <div className="os-page-content" key={pagePath}>
-            <div className="os-page-header">
-              <div>
-                <h1 ref={pageHeading} tabIndex={-1}>{title}</h1>
-                {!project && descriptions[pagePath] && (
-                  <p>{descriptions[pagePath]}</p>
+            {!project && (
+              <div className="os-page-header">
+                <div>
+                  <h1 ref={pageHeading} tabIndex={-1}>{title}</h1>
+                  {descriptions[pagePath] && <p>{descriptions[pagePath]}</p>}
+                </div>
+                {(path === "/app" || isProjectsPage) && (
+                  <Button
+                    data-tour="new-project"
+                    variant="primary"
+                    onClick={() => navigate("/app/projects/new")}
+                  >
+                    <Plus size={16} /> Novo projeto
+                  </Button>
                 )}
               </div>
-              {(path === "/app" || isProjectsPage) && (
-                <Button
-                  data-tour="new-project"
-                  variant="primary"
-                  onClick={() => navigate("/app/projects/new")}
-                >
-                  <Plus size={16} /> Novo projeto
-                </Button>
-              )}
-            </div>
+            )}
             {path === "/app" && (
               <Dashboard
                 database={database}
@@ -695,7 +691,8 @@ export default function App({
                       ? "table"
                       : "cards"
                 }
-                key={path}
+                {...portfolioMemory}
+                key={portfolioKey}
               />
             )}
             {path === "/app/projects/new" && (
@@ -714,6 +711,9 @@ export default function App({
                 project={project}
                 actions={actions}
                 navigate={navigate}
+                pageHeading={pageHeading}
+                returnToProjects={returnToProjectList}
+                returnLabel={returnLabel}
               />
             )}
             {path === "/app/documents" && <Documents {...pageProps} />}
@@ -736,6 +736,8 @@ export default function App({
                     p.moduleIds.includes(path.split("/").at(-1)!),
                   )}
                   navigate={navigate}
+                  {...portfolioMemory}
+                  key={portfolioKey}
                 />
               )}
             {governanceTab && (

@@ -21,7 +21,7 @@ export function Dashboard({
 }: {
   database: Database;
   projects: Project[];
-  navigate: (path: string) => void;
+  navigate: (path: string, projectId?: string) => void;
 }) {
   const ids = new Set(projects.map((project) => project.id));
   const approvals = database.approvals.filter(
@@ -132,8 +132,7 @@ export function Dashboard({
         </section>
       )}
       <div className="os-primary">
-        <h2 className="os-dashboard-metrics-title">Indicadores do workspace</h2>
-        <div className="os-kpis" data-tour="dashboard">
+        <div className="os-kpis" role="group" aria-label="Indicadores do workspace" data-tour="dashboard">
           {metrics.map(({ label, value, icon: Icon, tone }) => (
             <Metric
               key={label}

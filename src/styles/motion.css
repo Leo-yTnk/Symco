@@ -1,0 +1,59 @@
+
+/* Preserve the workspace chrome while the route and its shared elements move. */
+:root:has([data-route-snapshot]) {
+  view-transition-name: none;
+}
+[data-route-snapshot="workspace-page"] { view-transition-name: workspace-page; }
+[data-route-snapshot="workspace-bar"] { view-transition-name: workspace-bar; }
+[data-route-snapshot="project-cover"] { view-transition-name: project-cover; }
+[data-route-snapshot="project-title"] { view-transition-name: project-title; }
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(workspace-page) {
+  animation: none;
+}
+::view-transition-group(project-cover),
+::view-transition-group(project-title) {
+  animation-duration: var(--duration-shared);
+  animation-timing-function: var(--ease-shared);
+}
+::view-transition-group(project-cover) { z-index: 1; }
+::view-transition-group(project-title) { z-index: 2; }
+::view-transition-group(workspace-bar) { z-index: 3; animation-duration: 0s; }
+::view-transition-old(workspace-bar) { display: none; }
+::view-transition-new(workspace-bar) { animation: none; }
+
+::view-transition-old(workspace-page) {
+  animation: os-route-out var(--duration-fast) var(--ease-out) both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(workspace-page) {
+  animation: os-route-in var(--duration-normal) var(--ease-out) both;
+  mix-blend-mode: normal;
+}
+::view-transition-old(project-cover),
+::view-transition-new(project-cover) {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+::view-transition-old(project-title),
+::view-transition-new(project-title) {
+  width: 100%;
+  height: 100%;
+}
+@keyframes os-route-out {
+  to { opacity: 0; }
+}
+@keyframes os-route-in {
+  from { opacity: 0; }
+}
+
+:root[data-reduce-motion="true"]::view-transition-group(*) {
+  animation-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation-duration: 0s; }
+}
