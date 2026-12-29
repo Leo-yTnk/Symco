@@ -33,6 +33,20 @@ const sections = {
   settings: "Configurações",
 } as const;
 
+type ProjectSection = keyof typeof sections;
+
+export function projectLocation(
+  projectId: string,
+  section: ProjectSection,
+  taskId?: string,
+) {
+  const path = `/app/projects/${projectId}`;
+  if (section === "overview") return path;
+  const params = new URLSearchParams({ section });
+  if (taskId) params.set("task", taskId);
+  return `${path}?${params}`;
+}
+
 const taskViews = {
   table: "Tabela",
   kanban: "Kanban",
@@ -48,6 +62,9 @@ const governanceViews = {
 export function ProjectDetail({
   database,
   project,
+  sectionParam,
+  taskId,
+  replaceRoute,
   actions,
   navigate,
   pageHeading,
@@ -56,13 +73,20 @@ export function ProjectDetail({
 }: {
   database: Database;
   project: Project;
+  sectionParam: string | null;
+  taskId: string | null;
+  replaceRoute: (path: string) => void;
   actions: WorkspaceActions;
   navigate: (path: string) => void;
   pageHeading: RefObject<HTMLHeadingElement>;
   returnToProjects: () => void;
   returnLabel: string;
 }) {
-  const [section, setSection] = useState<keyof typeof sections>("overview");
+  const section = (Object.keys(sections) as ProjectSection[]).find(
+    (key) => key === sectionParam,
+  ) ?? "overview";
+  const setSection = (next: ProjectSection) =>
+    replaceRoute(projectLocation(project.id, next));
   const [taskView, setTaskView] = useState<keyof typeof taskViews>("table");
   const [governanceView, setGovernanceView] =
     useState<keyof typeof governanceViews>("approvals");
@@ -75,7 +99,8 @@ export function ProjectDetail({
   const [editingRecord, setEditingRecord] = useState<GovernanceRecord | null>(
     null,
   );
-  const [selected, setSelected] = useState<Task | null>(null);
+  const openTask = (task: Task) =>
+    replaceRoute(projectLocation(project.id, "tasks", task.id));
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
@@ -92,6 +117,9 @@ export function ProjectDetail({
     );
   };
   const tasks = projectTasks(database, project.id);
+  const selected = section === "tasks"
+    ? tasks.find((task) => task.id === taskId)
+    : undefined;
   useLayoutEffect(() => {
     const previous = beforeMove.current;
     beforeMove.current = null;
@@ -166,7 +194,7 @@ export function ProjectDetail({
   };
   const taskActions = (task: Task) => ({
     title: task.title,
-    edit: () => setSelected(task),
+    edit: () => openTask(task),
     remove: () => {
       void actions.deleteTask(task.id);
     },
@@ -191,7 +219,7 @@ export function ProjectDetail({
           {tasks.map((task) => (
             <EditRecordActions key={task.id} {...taskActions(task)}>
               {(events, trigger) => (
-                <tr {...events} onClick={() => setSelected(task)}>
+                <tr {...events} onClick={() => openTask(task)}>
                   <td>
                     <strong>{task.title}</strong>
                   </td>
@@ -403,7 +431,7 @@ export function ProjectDetail({
                                     task.id,
                                   )
                                 }
-                                onClick={() => setSelected(task)}
+                                onClick={() => openTask(task)}
                               >
                                 <strong>{task.title}</strong>
                                 <small>
@@ -429,7 +457,7 @@ export function ProjectDetail({
                     <EditRecordActions key={task.id} {...taskActions(task)}>
                       {(events, trigger) => (
                         <div className="os-record-with-actions" {...events}>
-                          <button onClick={() => setSelected(task)}>
+                          <button onClick={() => openTask(task)}>
                             <strong>{task.title}</strong>
                             <Badge state={`task-${task.status}`}>
                               {statusLabels[task.status]}
@@ -605,14 +633,12 @@ export function ProjectDetail({
       {selected && (
         <TaskPanel
           key={selected.id}
-          task={
-            database.tasks.find((item) => item.id === selected.id) || selected
-          }
+          task={selected}
           database={database}
           project={project}
           actions={actions}
           beforeStatusChange={captureKanban}
-          close={() => setSelected(null)}
+          close={() => setSection("tasks")}
         />
       )}
     </div>

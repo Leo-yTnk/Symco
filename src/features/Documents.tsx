@@ -37,7 +37,14 @@ const states = {
   review: "Em revisão",
   approved: "Concluído",
 };
-export function Documents(props: PageProps) {
+export function Documents({
+  focusedId,
+  closeFocused,
+  ...props
+}: PageProps & {
+  focusedId?: string | null;
+  closeFocused?: () => void;
+}) {
   const { database, projects, actions, navigate } = props;
   const [category, setCategory] = useState(categories[0]);
   const [query, setQuery] = useState("");
@@ -52,12 +59,19 @@ export function Documents(props: PageProps) {
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<Attachment | null>(null);
+  const [manualEdit, setEditing] = useState<Attachment | null>(null);
   const [creating, setCreating] = useState(false);
   const [upload, setUpload] = useState(false);
   const [error, setError] = useState("");
   const ids = new Set(projects.map((p) => p.id));
   const docs = database.attachments.filter((d) => ids.has(d.projectId));
+  const focused = docs.find((doc) => doc.id === focusedId);
+  const editing = focused ?? manualEdit;
+  const closeEditor = () => {
+    setCreating(false);
+    setEditing(null);
+    if (focusedId) closeFocused?.();
+  };
   const filtered = docs
     .filter(
       (d) =>
@@ -88,7 +102,7 @@ export function Documents(props: PageProps) {
         ? d.category || "Qualidade e Regulatório"
         : "Todos os documentos";
   const groups = [...new Set(visible.map(groupKey))];
-  const featured = docs.find((d) => selected.includes(d.id)) || filtered[0];
+  const featured = focused ?? docs.find((d) => selected.includes(d.id)) ?? filtered[0];
   const projectName = (id: string) =>
     projects.find((p) => p.id === id)?.name || "";
   const reset = () => setPage(1);
@@ -638,10 +652,7 @@ export function Documents(props: PageProps) {
                 ? "Enviar arquivo"
                 : "Novo documento"
           }
-          close={() => {
-            setCreating(false);
-            setEditing(null);
-          }}
+          close={closeEditor}
         >
           <DocumentForm
             key={editing?.id || "new"}
@@ -715,8 +726,7 @@ export function Documents(props: PageProps) {
                     details,
                   );
               if (ok) {
-                setCreating(false);
-                setEditing(null);
+                closeEditor();
               } else setError("Não foi possível salvar o documento.");
             }}
           />

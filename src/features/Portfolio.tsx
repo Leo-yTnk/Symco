@@ -37,6 +37,7 @@ export function Portfolio({
   projects,
   navigate,
   initialView = "cards",
+  initialClient = "",
   initialState,
   remember,
 }: {
@@ -44,11 +45,15 @@ export function Portfolio({
   projects: Project[];
   navigate: (path: string, projectId?: string) => void;
   initialView?: View;
+  initialClient?: string;
   initialState?: PortfolioViewState;
   remember?: (state: PortfolioViewState) => void;
 }) {
   const [{ view, filters }, setState] = useState<PortfolioViewState>(
-    () => initialState ?? { view: initialView, filters: emptyFilters },
+    () => initialState ?? {
+      view: initialView,
+      filters: { ...emptyFilters, client: initialClient },
+    },
   );
   const update = (state: PortfolioViewState) => {
     setState(state);
