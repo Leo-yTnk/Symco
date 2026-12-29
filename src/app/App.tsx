@@ -433,7 +433,10 @@ export default function App({
           activities={database.activities
             .filter((item) => item.workspaceId === workspace.id)
             .slice(0, 5)}
-          navigate={navigate}
+          navigate={(next) => {
+            if (project && next.split("?", 1)[0] === path) replaceRoute(next);
+            else navigate(next);
+          }}
         />
         <main className="os-main">
           <div className="os-page-content" key={pagePath}>
@@ -483,6 +486,22 @@ export default function App({
                   )?.id
                 }
                 {...portfolioMemory}
+                remember={(state) => {
+                  const client = state.filters.client;
+                  if (
+                    path !== "/app/projects" ||
+                    !routeParams.has("client") ||
+                    client === routeParams.get("client")
+                  ) {
+                    portfolioMemory.remember(state);
+                    return;
+                  }
+                  const next = client
+                    ? `${path}?${new URLSearchParams({ client })}`
+                    : path;
+                  portfolioViews.current.set(workspaceId + next, state);
+                  replaceRoute(next);
+                }}
                 key={portfolioKey}
               />
             )}
