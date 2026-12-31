@@ -5,7 +5,6 @@ export type NavigationDestination = {
   label: string;
   path: string;
   icon: LucideIcon;
-  mobileLabel?: string;
 };
 
 export function WorkspaceNavigation({
@@ -22,7 +21,7 @@ export function WorkspaceNavigation({
     <nav className="os-primary-nav" aria-label="Navegação principal">
       <div className="os-nav-island os-nav-track" ref={track}>
         <span className="os-nav-indicator" aria-hidden="true" ref={indicator} />
-        {destinations.map(({ label, mobileLabel, path, icon: Icon }) => {
+        {destinations.map(({ label, path, icon: Icon }) => {
           const active = path === activePath;
           return (
             <button
@@ -34,14 +33,7 @@ export function WorkspaceNavigation({
               onClick={() => navigate(path)}
             >
               <Icon size={19} aria-hidden="true" />
-              <span
-                className={mobileLabel ? "os-nav-label-desktop" : undefined}
-              >
-                {label}
-              </span>
-              {mobileLabel && (
-                <span className="os-nav-label-mobile">{mobileLabel}</span>
-              )}
+              <span>{label}</span>
             </button>
           );
         })}
