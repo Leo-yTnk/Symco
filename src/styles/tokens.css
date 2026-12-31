@@ -26,7 +26,6 @@
   --surface: light-dark(#fff, #1e1e1e);
   --surface-soft: light-dark(#efeff2, #292929);
   --line: light-dark(#dedee3, #3b3b3b);
-  --rail-surface: light-dark(#ededf0, #1b1b1b);
   --rail-accent: light-dark(#006378, #83dce8);
   --line-strong: light-dark(#9aadc2, #777777);
   --blue: light-dark(#155fb8, #8bc0ff);
@@ -69,8 +68,6 @@
   --control-size: 40px;
   --tap-size: 44px;
   --topbar-size: 60px;
-  --sidebar-size: 224px;
-  --sidebar-compact: 72px;
   --radius-sm: 6px;
   --radius: 12px;
   --radius-card: 16px;
@@ -91,8 +88,6 @@
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
   --ease-layout: var(--ease-shared);
   --press-scale: 0.97;
-  --sidebar-press-scale: 0.94;
-  --sidebar-hover-scale: 1.06;
 }
 
 :root[data-theme="light"] {
@@ -135,9 +130,6 @@
     --glass-filter: none;
   }
 }
-.os-sidebar {
-  --focus-color: var(--nav-accent);
-}
 :root[data-text-size="large"] {
   font-size: 112.5%;
 }
@@ -150,8 +142,6 @@
   --duration-layout: 0ms;
   --duration-shared: 0ms;
   --press-scale: 1;
-  --sidebar-hover-scale: 1;
-  --sidebar-press-scale: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -161,7 +151,5 @@
     --duration-layout: 0ms;
     --duration-shared: 0ms;
     --press-scale: 1;
-    --sidebar-hover-scale: 1;
-    --sidebar-press-scale: 1;
   }
 }

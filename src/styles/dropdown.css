@@ -94,7 +94,7 @@
   position: fixed;
   z-index: 120;
   inset-inline-end: var(--space-4);
-  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  bottom: calc(var(--space-4) + var(--workspace-bottom-clearance, 0px));
   max-width: min(30rem, calc(100% - 2 * var(--space-4)));
   display: grid;
   justify-items: end;

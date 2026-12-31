@@ -315,26 +315,23 @@ test("workspace governance keeps its navigation across tabs and accepts legacy l
   }
 });
 
-test("the compact sidebar keeps route buttons and module icons available", async () => {
+test("the shared navigation marks the active page and keeps modules accessible", async () => {
   await route("/app/governance");
-  await click(document.querySelector('[aria-label="Recolher menu"]'));
-  assert.ok(document.querySelector(".os-shell.os-collapsed"));
-  const sidebar = document.getElementById("workspace-navigation");
-  const projects = sidebar.querySelector('[aria-label="Projetos"]');
-  const modules = sidebar.querySelector('[aria-label="Módulos"]');
+  const nav = document.querySelector('nav[aria-label="Navegação principal"]');
+  assert.equal(nav.querySelectorAll("button").length, 4);
+  assert.equal(nav.querySelector('[aria-current="page"]').textContent, "Governança");
+  await click([...nav.querySelectorAll("button")].find((item) => item.textContent === "Projetos"));
+  assert.equal(nav.querySelector('[aria-current="page"]').textContent, "Projetos");
+  assert.equal(document.querySelector("h1").textContent, "Projetos");
+  const modules = document.querySelector('[aria-label="Módulos Symco"]');
   assert.equal(modules.getAttribute("aria-expanded"), "false");
   await click(modules);
-  const mod = sidebar.querySelector('[aria-label="SymProduct"]');
-  assert.ok(projects.querySelector(".os-sidebar-item-icon"));
-  assert.ok(mod.querySelector(".os-sidebar-item-icon"));
-  assert.equal(sidebar.querySelectorAll('[aria-current="page"]').length, 1);
-  await click(projects);
-  assert.equal(projects.getAttribute("aria-current"), "page");
-  await click(mod);
-  assert.equal(mod.getAttribute("aria-current"), "page");
+  await click([...document.querySelectorAll('[role="menuitem"]')].find(
+    (item) => item.textContent.trim() === "SymProduct",
+  ));
+  assert.equal(modules.getAttribute("aria-current"), "location");
+  assert.equal(nav.querySelector('[aria-current="page"]'), null);
   assert.equal(document.querySelector("h1").textContent, "SymProduct");
-  await click(sidebar.querySelector('[aria-label="Expandir menu"]'));
-  assert.equal(document.querySelector(".os-shell.os-collapsed"), null);
 });
 
 test("new quality records, approval requests and automation rules persist through the forms", async () => {

@@ -93,13 +93,8 @@ test("create a project and a task, then restore both after a new mount", async (
   );
   await click(button("Entrar no SymOS"));
   assert.equal(button("Tutorial"), undefined);
-  const sidebarToggle = document.querySelector('.os-sidebar-header button[aria-label="Recolher menu"]');
-  assert.match(sidebarToggle.parentElement.textContent, /by Symco/);
-  await click(sidebarToggle);
-  assert.equal(sidebarToggle.getAttribute("aria-expanded"), "false");
-  assert.equal(sidebarToggle.getAttribute("aria-label"), "Expandir menu");
-  await click(sidebarToggle);
-  assert.equal(sidebarToggle.getAttribute("aria-expanded"), "true");
+  assert.match(document.querySelector(".os-nav-brand").textContent, /by Symco/);
+  assert.equal(document.querySelector('nav[aria-label="Navegação principal"] button[aria-current="page"]').textContent, "Visão GeralInício");
   assert.match(document.body.textContent, /Workspace Teste/);
   await click(button("Novo projeto"));
   assert.match(document.body.textContent, /Criar novo projeto/);

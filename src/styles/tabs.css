@@ -97,8 +97,4 @@
     background: LinkText;
     forced-color-adjust: none;
   }
-  .os-sidebar-item[aria-current="page"] {
-    color: LinkText;
-    border: 1px solid LinkText;
-  }
 }

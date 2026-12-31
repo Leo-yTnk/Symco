@@ -1,4 +1,3 @@
-import { WorkspaceSidebar } from "../components/os/WorkspaceSidebar";
 import { WorkspaceNotices } from "../components/os/WorkspaceNotices";
 import { WorkspaceTopBar } from "../components/os/WorkspaceTopBar";
 import { Button } from "../components/os/controls";
@@ -67,17 +66,18 @@ function projectSection(path: string) {
 
 const navigation = [
   {
-    links: [
-      { label: "Visão Geral", path: "/app", icon: LayoutDashboard },
-      { label: "Projetos", path: projectsPath, icon: FolderKanban },
-      { label: "Documentos", path: "/app/documents", icon: FileText },
-      { label: "Governança", path: governancePath, icon: ShieldCheck },
-    ],
+    label: "Visão Geral",
+    mobileLabel: "Início",
+    path: "/app",
+    icon: LayoutDashboard,
   },
+  { label: "Projetos", path: projectsPath, icon: FolderKanban },
+  { label: "Documentos", path: "/app/documents", icon: FileText },
+  { label: "Governança", path: governancePath, icon: ShieldCheck },
 ];
 
 const searchDestinations = [
-  ...navigation.flatMap(({ links }) => links),
+  ...navigation,
   ...workspaceActions,
   {
     label: "Relatórios e análise do portfólio",
@@ -121,10 +121,6 @@ export default function App({
       currentUser.workspaceId ||
       "symco",
   );
-  const [sidebar, setSidebar] = useState(true);
-  const [mobileNav, setMobileNav] = useState(false);
-  const mobileMenu = useRef<HTMLButtonElement>(null);
-  const mobileClose = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
@@ -172,13 +168,8 @@ export default function App({
           (settingsSection(from) && settingsSection(to)),
       ),
     animate:
-      !!onboarding.completed &&
-      !mobileNav &&
-      !searchOpen &&
-      !notificationsOpen &&
-      !tourOpen,
+      !!onboarding.completed && !searchOpen && !notificationsOpen && !tourOpen,
     closeOverlays: () => {
-      setMobileNav(false);
       setSearchOpen(false);
       setNotificationsOpen(false);
     },
@@ -215,26 +206,10 @@ export default function App({
   const projects = database.projects.filter(
     (project) => project.workspaceId === workspace.id,
   );
-  const closeMobileNav = () => {
-    setMobileNav(false);
-    window.requestAnimationFrame?.(() => mobileMenu.current?.focus());
-  };
-
-  useEffect(() => {
-    if (mobileNav) mobileClose.current?.focus();
-    const viewport = window.matchMedia?.("(max-width: 767px)");
-    const closeOnDesktop = () => {
-      if (!viewport?.matches) setMobileNav(false);
-    };
-    viewport?.addEventListener("change", closeOnDesktop);
-    return () => viewport?.removeEventListener("change", closeOnDesktop);
-  }, [mobileNav]);
-
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
-        mobileNav ||
         document.querySelector('[aria-modal="true"]')
       )
         return;
@@ -245,13 +220,12 @@ export default function App({
       }
       if (event.key === "Escape") {
         setSearchOpen(false);
-        setMobileNav(false);
         setNotificationsOpen(false);
       }
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [mobileNav]);
+  }, []);
   const selectWorkspace = (value: string) => {
     setWorkspaceId(value);
     if (!cloud) localStorage.setItem("symos-workspace", value);
@@ -410,39 +384,15 @@ export default function App({
   }
 
   return (
-    <div className={`os-shell ${sidebar ? "" : "os-collapsed"}`}>
-      <WorkspaceSidebar
-        groups={navigation}
-        moduleIds={workspace.moduleIds}
-        active={
-          isProjectsPage || project || path === "/app/projects/new"
-            ? "/app/projects"
-            : pagePath
-        }
-        expanded={sidebar}
-        mobileOpen={mobileNav}
-        mobileCloseRef={mobileClose}
-        onToggle={() => setSidebar((expanded) => !expanded)}
-        onClose={closeMobileNav}
-        navigate={navigate}
-        signOut={signOut}
-      />
-      <div
-        className="os-scrim"
-        data-open={mobileNav}
-        aria-hidden="true"
-        onClick={closeMobileNav}
-      />
-      <div
-        className="os-workspace"
-        ref={(element) => {
-          element?.toggleAttribute("inert", mobileNav);
-        }}
-      >
+    <div className="os-shell">
+      <div className="os-workspace">
         <WorkspaceTopBar
-          mobileMenu={mobileMenu}
-          mobileOpen={mobileNav}
-          toggleMobile={() => setMobileNav((open) => !open)}
+          navigation={navigation}
+          activePath={
+            project || path === projectsPath + "/new" ? projectsPath : pagePath
+          }
+          moduleIds={workspace.moduleIds}
+          signOut={signOut}
           workspaceId={workspace.id}
           workspaces={database.workspaces}
           selectWorkspace={selectWorkspace}

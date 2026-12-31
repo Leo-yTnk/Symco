@@ -430,10 +430,12 @@ export function ActionMenu({
   label,
   icon,
   items,
+  current,
 }: {
   label: string;
   icon: ReactNode;
   items: RecordAction[];
+  current?: boolean;
 }) {
   const menu = useDropdown();
   const expanded = Boolean(menu.anchor && !menu.closing);
@@ -442,6 +444,7 @@ export function ActionMenu({
       <Button
         variant="icon"
         aria-label={label}
+        aria-current={current ? "location" : undefined}
         aria-haspopup="menu"
         aria-expanded={expanded}
         aria-controls={expanded ? menu.id : undefined}

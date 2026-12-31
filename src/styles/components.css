@@ -74,7 +74,6 @@ p {
 
 .os-button,
 .os-icon-button,
-.os-mobile-menu,
 .os-link {
   display: inline-flex;
   align-items: center;
@@ -102,13 +101,11 @@ p {
   border-color: transparent;
 }
 .os-icon-button,
-.os-mobile-menu,
 .os-link {
   background: transparent;
   border-color: transparent;
 }
-.os-icon-button,
-.os-mobile-menu {
+.os-icon-button {
   width: var(--control-size);
   height: var(--control-size);
   padding: 0;
@@ -119,12 +116,8 @@ p {
   padding-inline: var(--space-1);
   color: var(--blue);
 }
-.os-mobile-menu {
-  display: none;
-}
 .os-button,
 .os-icon-button,
-.os-mobile-menu,
 .os-link,
 .os-view-tabs button,
 .os-project-card,
@@ -144,7 +137,7 @@ p {
     scale var(--duration-fast) var(--ease-out);
 }
 @media (hover: hover) {
-  :is(.os-button, .os-icon-button, .os-mobile-menu, .os-link):hover:not(
+  :is(.os-button, .os-icon-button, .os-link):hover:not(
       :disabled
     ) {
     background: var(--blue-soft);
@@ -159,7 +152,6 @@ p {
 :is(
     .os-button,
     .os-icon-button,
-    .os-mobile-menu,
     .os-link,
     .os-view-tabs button,
     .os-project-card,

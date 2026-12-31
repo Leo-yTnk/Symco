@@ -1,15 +1,44 @@
-import { Bell, Ellipsis, Menu, Search, X, type LucideIcon } from "lucide-react";
+import {
+  BarChart3,
+  Bell,
+  Boxes,
+  ClipboardCheck,
+  Ellipsis,
+  GraduationCap,
+  LogOut,
+  Megaphone,
+  Package,
+  Search,
+  Truck,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useRef, type RefObject } from "react";
 import type { Database } from "../../domain/model";
+import { modules } from "../../domain/catalog";
 import { ActionMenu, Select } from "./Dropdown";
 import { Button } from "./controls";
+import {
+  WorkspaceNavigation,
+  type NavigationDestination,
+} from "./WorkspaceNavigation";
+
+const moduleIcons: Record<string, LucideIcon> = {
+  insights: BarChart3,
+  product: Package,
+  quality: ClipboardCheck,
+  academy: GraduationCap,
+  supply: Truck,
+  gomarket: Megaphone,
+};
 
 type SearchMatch = { id: string; path: string; name: string; type: string };
 
 export function WorkspaceTopBar({
-  mobileMenu,
-  mobileOpen,
-  toggleMobile,
+  navigation,
+  activePath,
+  moduleIds,
+  signOut,
   workspaceId,
   workspaces,
   selectWorkspace,
@@ -26,9 +55,10 @@ export function WorkspaceTopBar({
   activities,
   navigate,
 }: {
-  mobileMenu: RefObject<HTMLButtonElement>;
-  mobileOpen: boolean;
-  toggleMobile: () => void;
+  navigation: NavigationDestination[];
+  activePath: string;
+  moduleIds: string[];
+  signOut?: () => void;
   workspaceId: string;
   workspaces: Database["workspaces"];
   selectWorkspace: (id: string) => void;
@@ -45,72 +75,106 @@ export function WorkspaceTopBar({
   activities: Database["activities"];
   navigate: (path: string) => void;
 }) {
+  const moduleItems = modules
+    .filter(({ id }) => moduleIds.includes(id))
+    .map((module) => {
+      const Icon = moduleIcons[module.id] ?? Boxes;
+      return {
+        id: module.id,
+        label: module.name,
+        icon: <Icon size={17} aria-hidden="true" />,
+        run: () => navigate("/app/modules/" + module.id),
+      };
+    });
+  const workspaceItems = workspaceActions.map(
+    ({ label, path, icon: Icon }) => ({
+      id: path,
+      label,
+      icon: <Icon size={17} aria-hidden="true" />,
+      run: () => navigate(path),
+    }),
+  );
   return (
     <header className="os-topbar">
-      <button
-        ref={mobileMenu}
-        className="os-mobile-menu"
-        data-tour="mobile-menu"
-        type="button"
-        aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
-        aria-controls="workspace-navigation"
-        aria-expanded={mobileOpen}
-        onClick={toggleMobile}
-      >
-        <Menu size={21} aria-hidden="true" />
-      </button>
-      <div className="os-workspace-select" data-tour="workspace">
-        <span className="workspace-icon" aria-hidden="true">
-          S
-        </span>
-        <Select
-          label="Workspace"
-          value={workspaceId}
-          onChange={selectWorkspace}
-          options={workspaces.map(({ id, name }) => ({
-            value: id,
-            label: name,
-          }))}
+      <div className="os-topbar-inner">
+        <div
+          className="os-nav-island os-workspace-select"
+          data-tour="workspace"
+        >
+          <span className="os-nav-brand">
+            sym<span>OS</span>
+            <small>by Symco</small>
+          </span>
+          <Select
+            label="Workspace"
+            value={workspaceId}
+            onChange={selectWorkspace}
+            options={workspaces.map(({ id, name }) => ({
+              value: id,
+              label: name,
+            }))}
+          />
+          <ActionMenu
+            label="Opções do workspace"
+            icon={<Ellipsis size={18} aria-hidden="true" />}
+            items={
+              signOut
+                ? [
+                    ...workspaceItems,
+                    {
+                      id: "sign-out",
+                      label: "Sair da conta",
+                      icon: <LogOut size={17} aria-hidden="true" />,
+                      run: signOut,
+                    },
+                  ]
+                : workspaceItems
+            }
+          />
+        </div>
+        <WorkspaceNavigation
+          destinations={navigation}
+          activePath={activePath}
+          navigate={navigate}
         />
-        <ActionMenu
-          label="Opções do workspace"
-          icon={<Ellipsis size={18} aria-hidden="true" />}
-          items={workspaceActions.map(({ label, path, icon: Icon }) => ({
-            id: path,
-            label,
-            icon: <Icon size={17} aria-hidden="true" />,
-            run: () => navigate(path),
-          }))}
+        <WorkspaceSearch
+          input={searchInput}
+          value={search}
+          open={searchOpen}
+          setValue={setSearch}
+          setOpen={setSearchOpen}
+          matches={matches}
+          navigate={navigate}
         />
-      </div>
-      <WorkspaceSearch
-        input={searchInput}
-        value={search}
-        open={searchOpen}
-        setValue={setSearch}
-        setOpen={setSearchOpen}
-        matches={matches}
-        navigate={navigate}
-      />
-      <Button
-        variant="icon"
-        aria-label="Notificações"
-        aria-expanded={notificationsOpen}
-        aria-controls="workspace-notifications"
-        onClick={toggleNotifications}
-      >
-        <Bell size={18} aria-hidden="true" />
-      </Button>
-      <div className="os-user" aria-label={userName}>
-        <span className="os-avatar" aria-hidden="true">
-          {userName
-            .split(" ")
-            .map((part) => part[0])
-            .slice(0, 2)
-            .join("")
-            .toUpperCase()}
-        </span>
-        <span>{userName}</span>
+        <div className="os-nav-island os-topbar-utilities">
+          {moduleItems.length > 0 && (
+            <ActionMenu
+              label="Módulos Symco"
+              icon={<Boxes size={18} aria-hidden="true" />}
+              current={activePath.startsWith("/app/modules/")}
+              items={moduleItems}
+            />
+          )}
+          <Button
+            variant="icon"
+            aria-label="Notificações"
+            aria-expanded={notificationsOpen}
+            aria-controls="workspace-notifications"
+            onClick={toggleNotifications}
+          >
+            <Bell size={18} aria-hidden="true" />
+          </Button>
+          <div className="os-user" aria-label={userName}>
+            <span className="os-avatar" aria-hidden="true">
+              {userName
+                .split(" ")
+                .map((part) => part[0])
+                .slice(0, 2)
+                .join("")
+                .toUpperCase()}
+            </span>
+          </div>
+        </div>
       </div>
       <div
         id="workspace-notifications"
