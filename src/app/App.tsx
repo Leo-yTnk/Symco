@@ -49,10 +49,16 @@ import type { DatabaseRepository } from "../repositories/databaseRepository";
 
 const projectsPath = "/app/projects";
 const analysisPath = projectsPath + "/analysis";
-const workspaceActions = [
-  { label: "Automações", path: "/app/automations", icon: Zap },
-  { label: "Configurações", path: settingsPath, icon: Settings },
-];
+const automationDestination = {
+  label: "Automações",
+  path: "/app/automations",
+  icon: Zap,
+};
+const settingsDestination = {
+  label: "Configurações",
+  path: settingsPath,
+  icon: Settings,
+};
 const projectTabs = { portfolio: "Portfólio", analysis: "Análise" };
 
 function isPortfolioPath(path: string) {
@@ -66,8 +72,7 @@ function projectSection(path: string) {
 
 const navigation = [
   {
-    label: "Visão Geral",
-    mobileLabel: "Início",
+    label: "Início",
     path: "/app",
     icon: LayoutDashboard,
   },
@@ -78,7 +83,8 @@ const navigation = [
 
 const searchDestinations = [
   ...navigation,
-  ...workspaceActions,
+  automationDestination,
+  settingsDestination,
   {
     label: "Relatórios e análise do portfólio",
     path: analysisPath,
@@ -162,10 +168,10 @@ export default function App({
     samePage: (from, to) =>
       Boolean(
         from.split("?", 1)[0] === to.split("?", 1)[0] ||
-          (projectSection(from.split("?", 1)[0]) &&
-            projectSection(to.split("?", 1)[0])) ||
-          (governanceSection(from) && governanceSection(to)) ||
-          (settingsSection(from) && settingsSection(to)),
+        (projectSection(from.split("?", 1)[0]) &&
+          projectSection(to.split("?", 1)[0])) ||
+        (governanceSection(from) && governanceSection(to)) ||
+        (settingsSection(from) && settingsSection(to)),
       ),
     animate:
       !!onboarding.completed && !searchOpen && !notificationsOpen && !tourOpen,
@@ -347,7 +353,7 @@ export default function App({
   const projectOriginPath = projectOrigin?.path;
   const returnLabel =
     projectOriginPath === "/app"
-      ? "Visão geral"
+      ? "Início"
       : (modules.find(
           (module) => projectOriginPath === `/app/modules/${module.id}`,
         )?.name ?? "Projetos");
@@ -357,7 +363,7 @@ export default function App({
   };
   const title =
     path === "/app"
-      ? "Visão Geral"
+      ? "Início"
       : isProjectsPage
         ? "Projetos"
         : path === "/app/projects/new"
@@ -392,11 +398,14 @@ export default function App({
             project || path === projectsPath + "/new" ? projectsPath : pagePath
           }
           moduleIds={workspace.moduleIds}
+          moduleAction={automationDestination}
+          settings={settingsDestination}
           signOut={signOut}
+          projectId={project?.id}
+          projects={projects}
           workspaceId={workspace.id}
           workspaces={database.workspaces}
           selectWorkspace={selectWorkspace}
-          workspaceActions={workspaceActions}
           userName={currentUser.name}
           searchInput={searchInput}
           search={search}

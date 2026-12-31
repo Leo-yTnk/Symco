@@ -3,7 +3,7 @@ import {
   Bell,
   Boxes,
   ClipboardCheck,
-  Ellipsis,
+  Building2,
   GraduationCap,
   LogOut,
   Megaphone,
@@ -38,11 +38,14 @@ export function WorkspaceTopBar({
   navigation,
   activePath,
   moduleIds,
+  moduleAction,
+  settings,
   signOut,
+  projectId,
+  projects,
   workspaceId,
   workspaces,
   selectWorkspace,
-  workspaceActions,
   userName,
   searchInput,
   search,
@@ -58,11 +61,14 @@ export function WorkspaceTopBar({
   navigation: NavigationDestination[];
   activePath: string;
   moduleIds: string[];
+  moduleAction: NavigationDestination;
+  settings: NavigationDestination;
   signOut?: () => void;
+  projectId?: string;
+  projects: Pick<Database["projects"][number], "id" | "name">[];
   workspaceId: string;
   workspaces: Database["workspaces"];
   selectWorkspace: (id: string) => void;
-  workspaceActions: { label: string; path: string; icon: LucideIcon }[];
   userName: string;
   searchInput: RefObject<HTMLInputElement>;
   search: string;
@@ -86,57 +92,72 @@ export function WorkspaceTopBar({
         run: () => navigate("/app/modules/" + module.id),
       };
     });
-  const workspaceItems = workspaceActions.map(
-    ({ label, path, icon: Icon }) => ({
-      id: path,
-      label,
-      icon: <Icon size={17} aria-hidden="true" />,
-      run: () => navigate(path),
-    }),
-  );
+  const destinationItem = ({
+    label,
+    path,
+    icon: Icon,
+  }: NavigationDestination) => ({
+    id: path,
+    label,
+    icon: <Icon size={17} aria-hidden="true" />,
+    run: () => navigate(path),
+  });
+  const profileItems = [
+    destinationItem(settings),
+    ...workspaces.map(({ id, name }) => ({
+      id,
+      label:
+        id === workspaceId
+          ? `Workspace atual · ${name}`
+          : `Trocar para ${name}`,
+      icon: <Building2 size={17} aria-hidden="true" />,
+      disabled: id === workspaceId,
+      run: () => selectWorkspace(id),
+    })),
+  ];
+  if (signOut) {
+    profileItems.push({
+      id: "sign-out",
+      label: "Sair da conta",
+      icon: <LogOut size={17} aria-hidden="true" />,
+      run: signOut,
+    });
+  }
+  const initials = userName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toLocaleUpperCase();
   return (
     <header className="os-topbar">
       <div className="os-topbar-inner">
-        <div
-          className="os-nav-island os-workspace-select"
-          data-tour="workspace"
-        >
-          <span className="os-nav-brand">
-            sym<span>OS</span>
-            <small>by Symco</small>
-          </span>
-          <Select
-            label="Workspace"
-            value={workspaceId}
-            onChange={selectWorkspace}
-            options={workspaces.map(({ id, name }) => ({
-              value: id,
-              label: name,
-            }))}
-          />
-          <ActionMenu
-            label="Opções do workspace"
-            icon={<Ellipsis size={18} aria-hidden="true" />}
-            items={
-              signOut
-                ? [
-                    ...workspaceItems,
-                    {
-                      id: "sign-out",
-                      label: "Sair da conta",
-                      icon: <LogOut size={17} aria-hidden="true" />,
-                      run: signOut,
-                    },
-                  ]
-                : workspaceItems
-            }
+        <div className="os-topbar-start">
+          <div className="os-nav-island os-project-select">
+            <Select
+              label="Projeto selecionado"
+              disabled={!projects.length}
+              value={projectId ?? ""}
+              onChange={(id) => navigate(`/app/projects/${id}`)}
+              options={[
+                {
+                  value: "",
+                  label: projects.length
+                    ? "Selecionar projeto"
+                    : "Sem projetos",
+                  disabled: true,
+                },
+                ...projects.map(({ id, name }) => ({ value: id, label: name })),
+              ]}
+            />
+          </div>
+          <WorkspaceNavigation
+            destinations={navigation}
+            activePath={activePath}
+            navigate={navigate}
           />
         </div>
-        <WorkspaceNavigation
-          destinations={navigation}
-          activePath={activePath}
-          navigate={navigate}
-        />
         <WorkspaceSearch
           input={searchInput}
           value={search}
@@ -147,14 +168,15 @@ export function WorkspaceTopBar({
           navigate={navigate}
         />
         <div className="os-nav-island os-topbar-utilities">
-          {moduleItems.length > 0 && (
-            <ActionMenu
-              label="Módulos Symco"
-              icon={<Boxes size={18} aria-hidden="true" />}
-              current={activePath.startsWith("/app/modules/")}
-              items={moduleItems}
-            />
-          )}
+          <ActionMenu
+            label="Módulos"
+            icon={<Boxes size={18} aria-hidden="true" />}
+            current={
+              activePath.startsWith("/app/modules/") ||
+              activePath === moduleAction.path
+            }
+            items={[...moduleItems, destinationItem(moduleAction)]}
+          />
           <Button
             variant="icon"
             aria-label="Notificações"
@@ -164,16 +186,16 @@ export function WorkspaceTopBar({
           >
             <Bell size={18} aria-hidden="true" />
           </Button>
-          <div className="os-user" aria-label={userName}>
-            <span className="os-avatar" aria-hidden="true">
-              {userName
-                .split(" ")
-                .map((part) => part[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase()}
-            </span>
-          </div>
+          <ActionMenu
+            label={`Perfil de ${userName}`}
+            icon={
+              <span className="os-avatar" aria-hidden="true">
+                {initials}
+              </span>
+            }
+            current={activePath === settings.path}
+            items={profileItems}
+          />
         </div>
       </div>
       <div
@@ -232,7 +254,7 @@ function WorkspaceSearch({
         setOpen(false);
       }}
     >
-      <div className="os-search">
+      <div className="os-search os-nav-island">
         <Search size={16} aria-hidden="true" />
         <input
           ref={input}
@@ -252,7 +274,7 @@ function WorkspaceSearch({
             if (event.key === "Enter") first.click();
             else first.focus();
           }}
-          placeholder="Buscar no workspace"
+          placeholder="Buscar"
           aria-label="Busca global"
           aria-controls="workspace-search-results"
         />

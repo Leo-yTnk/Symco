@@ -1,15 +1,16 @@
 .os-nav-island {
   display: flex;
   align-items: center;
-  min-height: var(--tap-size);
+  min-height: var(--nav-island-height);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-round);
-  padding: 3px;
+  padding: var(--nav-island-padding);
 }
 .os-primary-nav {
   grid-area: navigation;
-  justify-self: center;
+  justify-self: start;
+  flex: none;
   min-width: 0;
   max-width: 100%;
 }
@@ -51,7 +52,8 @@
 .os-topbar-utilities button[aria-current="location"] {
   color: var(--rail-accent);
 }
-.os-nav-track:not(:has(.os-nav-indicator[data-ready])) button[aria-current="page"],
+.os-nav-track:not(:has(.os-nav-indicator[data-ready]))
+  button[aria-current="page"],
 .os-topbar-utilities button[aria-current="location"] {
   background: var(--surface-soft);
 }
@@ -79,8 +81,10 @@
     width var(--duration-layout) var(--ease-layout),
     height var(--duration-layout) var(--ease-layout);
 }
-.os-nav-label-mobile {
-  display: none;
+@media (min-width: 1120px) and (max-width: 1359px) {
+  .os-nav-track button svg {
+    display: none;
+  }
 }
 @media (max-width: 767px) {
   .os-primary-nav {
@@ -108,12 +112,6 @@
     text-align: center;
     line-height: 1.15;
     font-size: clamp(0.6875rem, 3vw, 0.8125rem);
-  }
-  .os-nav-label-desktop {
-    display: none;
-  }
-  .os-nav-label-mobile {
-    display: inline;
   }
 }
 @media (forced-colors: active) {

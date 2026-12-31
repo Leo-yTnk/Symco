@@ -323,7 +323,7 @@ test("the shared navigation marks the active page and keeps modules accessible",
   await click([...nav.querySelectorAll("button")].find((item) => item.textContent === "Projetos"));
   assert.equal(nav.querySelector('[aria-current="page"]').textContent, "Projetos");
   assert.equal(document.querySelector("h1").textContent, "Projetos");
-  const modules = document.querySelector('[aria-label="Módulos Symco"]');
+  const modules = document.querySelector('[aria-label="Módulos"]');
   assert.equal(modules.getAttribute("aria-expanded"), "false");
   await click(modules);
   await click([...document.querySelectorAll('[role="menuitem"]')].find(
@@ -332,6 +332,14 @@ test("the shared navigation marks the active page and keeps modules accessible",
   assert.equal(modules.getAttribute("aria-current"), "location");
   assert.equal(nav.querySelector('[aria-current="page"]'), null);
   assert.equal(document.querySelector("h1").textContent, "SymProduct");
+
+  const project = document.querySelector('[aria-label="Projeto selecionado"]');
+  await click(project);
+  const option = document.querySelector('[role="option"]:enabled');
+  const projectName = option.textContent.trim();
+  await click(option);
+  assert.equal(project.textContent, projectName);
+  assert.equal(document.querySelector("h1").textContent, projectName);
 });
 
 test("new quality records, approval requests and automation rules persist through the forms", async () => {
@@ -640,9 +648,12 @@ test("project deletion requires confirmation and undo restores connected records
 });
 
 test("empty workspace settings stay scoped to the selected workspace", async () => {
-  await click(document.querySelector('button[aria-label="Workspace"]'));
-  await click(button("Projetos pessoais"));
-  await route("/app/settings");
+  const profile = document.querySelector('[aria-label^="Perfil de "]');
+  await click(profile);
+  await click(button("Trocar para Projetos pessoais"));
+  await click(profile);
+  await click(button("Configurações"));
+  assert.equal(document.querySelector("h1").textContent, "Configurações");
   const name = document.querySelector('input[name="name"]');
   await input(name, "Meu espaço");
   await act(async () =>
