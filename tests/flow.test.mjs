@@ -93,9 +93,11 @@ test("create a project and a task, then restore both after a new mount", async (
   );
   await click(button("Entrar no SymOS"));
   assert.equal(button("Tutorial"), undefined);
-  assert.match(document.querySelector(".os-nav-brand").textContent, /by Symco/);
-  assert.equal(document.querySelector('nav[aria-label="Navegação principal"] button[aria-current="page"]').textContent, "Visão GeralInício");
-  assert.match(document.body.textContent, /Workspace Teste/);
+  assert.equal(document.querySelector('nav[aria-label="Navegação principal"] button[aria-current="page"]').textContent, "Início");
+  const profile = document.querySelector('[aria-label="Perfil de Operador Teste"]');
+  await click(profile);
+  assert.match(document.querySelector('[role="menu"]').textContent, /Workspace Teste/);
+  await click(profile);
   await click(button("Novo projeto"));
   assert.match(document.body.textContent, /Criar novo projeto/);
   await input(
@@ -151,7 +153,7 @@ test("create a project and a task, then restore both after a new mount", async (
     document.querySelector(".os-project-summary")?.textContent,
     /100%/,
   );
-  await click(document.querySelector('[aria-label="Opções do workspace"]'));
+  await click(document.querySelector('[aria-label^="Perfil de "]'));
   await click(
     [...document.querySelectorAll('[role="menuitem"]')].find(
       (item) => item.textContent.trim() === "Configurações",
@@ -183,7 +185,7 @@ test("a fresh workspace opens without examples", async () => {
   assert.doesNotMatch(document.body.textContent, /Maionese Popular/);
   assert.equal(button("Página inicial"), undefined);
   assert.equal(button("Tutorial"), undefined);
-  await click(document.querySelector('[aria-label="Opções do workspace"]'));
+  await click(document.querySelector('[aria-label^="Perfil de "]'));
   await click(
     [...document.querySelectorAll('[role="menuitem"]')].find(
       (item) => item.textContent.trim() === "Configurações",
@@ -191,6 +193,6 @@ test("a fresh workspace opens without examples", async () => {
   );
   await click(button("Página inicial"));
   await click(button("Voltar ao workspace"));
-  assert.match(document.body.textContent, /Visão Geral/);
+  assert.equal(document.querySelector("h1").textContent, "Início");
   await act(async () => root.unmount());
 });
