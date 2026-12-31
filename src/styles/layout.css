@@ -7,6 +7,10 @@
   background: var(--canvas);
 }
 .os-topbar {
+  --nav-island-padding: 3px;
+  --nav-island-height: calc(
+    var(--tap-size) + 2 * (var(--nav-island-padding) + 1px)
+  );
   position: sticky;
   inset-block-start: 0;
   z-index: 20;
@@ -16,45 +20,32 @@
 .os-topbar-inner {
   min-height: var(--topbar-size);
   display: grid;
-  grid-template-areas: "workspace navigation search utilities";
-  grid-template-columns: minmax(0, 1fr) auto minmax(10rem, 0.65fr) auto;
+  grid-template-areas: "start search utilities";
+  grid-template-columns: minmax(0, 1fr) clamp(10rem, 16vw, 14rem) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
   max-width: 1440px;
   margin-inline: auto;
   padding: var(--space-2) var(--gutter);
 }
-.os-workspace-select {
-  grid-area: workspace;
+.os-topbar-start {
+  grid-area: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.os-project-select {
+  grid-area: project;
   justify-self: start;
+  flex: 0 1 11rem;
   min-width: 0;
-  max-width: 100%;
+  width: min(100%, 11rem);
 }
-.os-nav-brand {
-  flex: none;
-  padding-inline: var(--space-3) var(--space-2);
-  color: var(--ink);
-  font-size: var(--text-lg);
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  line-height: 1;
-  white-space: nowrap;
-}
-.os-nav-brand > span {
-  color: var(--rail-accent);
-}
-.os-nav-brand small {
-  display: block;
-  font-size: 0.625rem;
-  font-weight: 650;
-  color: var(--muted);
-  letter-spacing: 0;
-  margin-block-start: 2px;
-}
-.os-workspace-select .os-button.os-select {
-  width: auto;
-  min-width: 0;
+.os-project-select .os-button.os-select {
+  min-height: var(--tap-size);
   border: 0;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   background: transparent;
 }
@@ -62,16 +53,18 @@
   grid-area: utilities;
   justify-self: end;
 }
-.os-topbar-utilities .os-user {
-  padding-inline: 0 var(--space-2);
+.os-topbar-utilities .os-icon-button {
+  width: var(--tap-size);
+  height: var(--tap-size);
 }
 .os-search-wrap {
   position: relative;
   grid-area: search;
   min-width: 0;
 }
-.os-topbar .os-search {
+.os-topbar .os-search.os-nav-island {
   background: var(--surface);
+  padding-inline: var(--space-3);
 }
 .os-search {
   display: flex;
@@ -188,14 +181,6 @@
   display: block;
   padding: var(--space-2);
 }
-.os-user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  white-space: nowrap;
-}
 .os-avatar {
   background: var(--cyan-soft);
   color: var(--cyan);
@@ -247,37 +232,36 @@
 .os-page-header p {
   margin-top: var(--space-2);
 }
-@media (max-width: 1159px) {
+@media (max-width: 1119px) {
   .os-topbar-inner {
-    grid-template-areas: "workspace search utilities" "navigation navigation navigation";
-    grid-template-columns: minmax(0, 1fr) minmax(8rem, 1fr) auto;
+    grid-template-areas: "project search utilities" "navigation navigation navigation";
+  }
+  .os-topbar-start {
+    display: contents;
   }
 }
 @media (max-width: 767px) {
   .os-shell {
-    --workspace-bottom-clearance: calc(64px + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px));
+    --workspace-bottom-clearance: calc(
+      64px + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px)
+    );
   }
   :root:has(.os-primary-nav) {
     scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
   .os-topbar-inner {
-    grid-template-areas: "workspace utilities" "search search";
+    grid-template-areas: "project utilities" "search search";
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .os-workspace-select .os-select {
-    padding-inline: var(--space-1);
+  .os-project-select .os-button.os-select {
+    padding-inline: var(--space-2);
   }
   .os-main {
-    padding-block: var(--space-5) calc(var(--space-6) + var(--workspace-bottom-clearance));
+    padding-block: var(--space-5)
+      calc(var(--space-6) + var(--workspace-bottom-clearance));
     --panel-padding: var(--space-4);
   }
 }
-@media (max-width: 440px) {
-  .os-topbar-utilities .os-user {
-    display: none;
-  }
-}
-
 @media (max-width: 767px) and (max-height: 450px) {
   .os-topbar {
     position: relative;
