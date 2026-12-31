@@ -1,6 +1,6 @@
 import { Metric } from "../components/os/controls";
 export { Drawer as Modal } from "../components/os/Drawer";
-import { FileText, Activity } from "lucide-react";
+import { FileText } from "lucide-react";
 import type { Database, Project } from "../domain/model";
 import type { WorkspaceActions } from "../application/useWorkspace";
 import { userName, formatDate } from "../domain/selectors";
@@ -21,7 +21,6 @@ export function Metrics({
       {items.map((m) => (
         <Metric
           key={m.label}
-          icon={<Activity size={18} />}
           label={m.label}
           value={m.value}
           tone={m.tone}

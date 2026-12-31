@@ -1,6 +1,7 @@
 import { EditRecordActions, Select } from "../components/os/Dropdown";
 import { Badge, Disclosure } from "../components/os/controls";
 import { FilterPanel } from "../components/os/FilterPanel";
+import { PageTabs } from "../components/os/PageTabs";
 import { useState, type FormEvent } from "react";
 import {
   FileText,
@@ -32,6 +33,7 @@ const categories = [
   "Marketing e Mercado",
   "Produção e Escala",
 ];
+const documentViews = { library: "Biblioteca", categories: "Categorias" };
 const states = {
   draft: "Em andamento",
   review: "Em revisão",
@@ -47,6 +49,7 @@ export function Documents({
 }) {
   const { database, projects, actions, navigate } = props;
   const [category, setCategory] = useState(categories[0]);
+  const [view, setView] = useState<keyof typeof documentViews>("library");
   const [query, setQuery] = useState("");
   const [projectId, setProjectId] = useState("");
   const [type, setType] = useState("");
@@ -55,6 +58,7 @@ export function Documents({
   const [owner, setOwner] = useState("");
   const [month, setMonth] = useState("");
   const [sort, setSort] = useState("recent");
+  const [showDetails, setShowDetails] = useState(false);
   const [group, setGroup] = useState("project");
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -102,7 +106,7 @@ export function Documents({
         ? d.category || "Qualidade e Regulatório"
         : "Todos os documentos";
   const groups = [...new Set(visible.map(groupKey))];
-  const featured = focused ?? docs.find((d) => selected.includes(d.id)) ?? filtered[0];
+  const featured = focused ?? filtered.find((d) => selected.includes(d.id));
   const projectName = (id: string) =>
     projects.find((p) => p.id === id)?.name || "";
   const reset = () => setPage(1);
@@ -128,9 +132,13 @@ export function Documents({
     }
   }
   return (
-    <div className="os-board-layout">
-      <div>
-        <div className="os-portfolio-toolbar">
+    <>
+      <PageTabs
+        label="Seções de documentos"
+        options={documentViews}
+        value={focused ? "library" : view}
+        onChange={setView}
+        actions={
           <div className="os-action-row">
             <button
               className="os-button primary"
@@ -157,492 +165,558 @@ export function Documents({
               Enviar arquivo
             </button>
           </div>
-        </div>
-        <div className="os-folders">
-          {categories.map((c, i) => (
-            <button
-              key={c}
-              className={category === c ? "chosen" : ""}
-              onClick={() => {
-                setCategory(c);
-                reset();
-              }}
-            >
-              <Folder
-                size={27}
-                color={
-                  [
-                    "#08abd1",
-                    "#efb900",
-                    "#2c83f8",
-                    "#9056ed",
-                    "#2abd80",
-                    "#ff883e",
-                  ][i]
-                }
-              />
-              <strong>{c}</strong>
-              <small>
-                {
-                  docs.filter(
-                    (d) =>
-                      i === 0 ||
-                      (d.category || "Qualidade e Regulatório") === c,
-                  ).length
-                }{" "}
-                arquivos
-              </small>
-            </button>
-          ))}
-        </div>
-        <section className="os-section os-document-board">
-          <FilterPanel
-            activeCount={[projectId, type, moduleId, status, owner, month].filter(Boolean).length}
-            search={
-              <label className="os-search">
-                <Search size={16} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Buscar documentos"
-                  placeholder="Buscar documentos por nome…"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    reset();
-                  }}
-                />
-              </label>
-            }
+        }
+      >
+        {view === "categories" && !focused ? (
+          <ul className="os-grouped-list os-category-list">
+            {categories.map((name, index) => {
+              const count =
+                index === 0
+                  ? docs.length
+                  : docs.filter(
+                      (doc) =>
+                        (doc.category || "Qualidade e Regulatório") === name,
+                    ).length;
+              return (
+                <li key={name}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory(name);
+                      setView("library");
+                      reset();
+                    }}
+                  >
+                    <Folder size={20} aria-hidden="true" />
+                    <strong>{name}</strong>
+                    <small>
+                      {count} {count === 1 ? "arquivo" : "arquivos"}
+                    </small>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div
+            className="os-documents-library"
+            data-preview={Boolean(featured)}
           >
-            <div className="os-filters">
-              <label>
-                Projeto
-                <Select
-                  label="Projeto"
-                  value={projectId}
-                  onChange={(next) => {
-                    setProjectId(next);
-                    reset();
-                  }}
-                  options={[
-                    { value: "", label: "Todos os projetos" },
-                    ...projects.map((item) => ({
-                      value: item.id,
-                      label: item.name,
-                    })),
-                  ]}
-                />
-              </label>
-              <label>
-                Tipo
-                <Select
-                  label="Tipo"
-                  value={type}
-                  onChange={(next) => {
-                    setType(next);
-                    reset();
-                  }}
-                  options={[
-                    { value: "", label: "Todos os tipos" },
-                    ...[...new Set(docs.map((item) => item.type))].map(
-                      (value) => ({ value, label: value }),
-                    ),
-                  ]}
-                />
-              </label>
-              <label>
-                Módulo
-                <Select
-                  label="Módulo"
-                  value={moduleId}
-                  onChange={(next) => {
-                    setModuleId(next);
-                    reset();
-                  }}
-                  options={[
-                    { value: "", label: "Todos os módulos" },
-                    ...modules
-                      .filter((item) =>
-                        projects.some((project) =>
-                          project.moduleIds.includes(item.id),
-                        ),
-                      )
-                      .map((item) => ({ value: item.id, label: item.name })),
-                  ]}
-                />
-              </label>
-              <label>
-                Status
-                <Select
-                  label="Status"
-                  value={status}
-                  onChange={(next) => {
-                    setStatus(next);
-                    reset();
-                  }}
-                  options={[
-                    { value: "", label: "Todos os status" },
-                    ...Object.entries(states).map(([value, label]) => ({
-                      value,
-                      label,
-                    })),
-                  ]}
-                />
-              </label>
-              <label>
-                Responsável
-                <Select
-                  label="Responsável"
-                  value={owner}
-                  onChange={(next) => {
-                    setOwner(next);
-                    reset();
-                  }}
-                  options={[
-                    { value: "", label: "Todos" },
-                    ...database.users
-                      .filter((item) =>
-                        docs.some((doc) => doc.createdBy === item.id),
-                      )
-                      .map((item) => ({ value: item.id, label: item.name })),
-                  ]}
-                />
-              </label>
-              <label>
-                Data
-                <input
-                  type="month"
-                  value={month}
-                  onChange={(e) => {
-                    setMonth(e.target.value);
-                    reset();
-                  }}
-                />
-              </label>
-              <button
-                className="os-link"
-                onClick={() => {
-                  setQuery("");
-                  setProjectId("");
-                  setType("");
-                  setModuleId("");
-                  setStatus("");
-                  setOwner("");
-                  setMonth("");
-                  setCategory(categories[0]);
-                  reset();
-                }}
-              >
-                Limpar filtros
-              </button>
-            </div>
-          </FilterPanel>
-          <div className="os-board-toolbar">
-            <Select
-              label="Agrupar documentos"
-              value={group}
-              onChange={(nextValue) => {
-                setGroup(nextValue);
-                setCollapsed([]);
-              }}
-              options={[
-                { value: "project", label: "Por projeto" },
-                { value: "category", label: "Por pasta" },
-                { value: "none", label: "Sem agrupamento" },
-              ]}
-            />
-            <Select
-              label="Ordenar documentos"
-              value={sort}
-              onChange={(nextValue) => setSort(nextValue)}
-              options={[
-                { value: "recent", label: "Mais recentes" },
-                { value: "name", label: "Nome A–Z" },
-              ]}
-            />
-            <button
-              className="os-button"
-              onClick={() =>
-                exportCsv("documentos.csv", [
-                  [
-                    "Documento",
-                    "Projeto",
-                    "Tipo",
-                    "Versão",
-                    "Responsável",
-                    "Status",
-                  ],
-                  ...filtered
-                    .filter((d) => !selected.length || selected.includes(d.id))
-                    .map((d) => [
-                      d.title,
-                      projectName(d.projectId),
-                      d.type,
-                      d.version || "1.0",
-                      userName(database, d.createdBy),
-                      states[d.status || "draft"],
-                    ]),
-                ])
-              }
-            >
-              <Download size={15} />
-              Exportar {selected.length ? `(${selected.length})` : ""}
-            </button>
-            {selected.length > 0 && (
-              <button className="os-link" onClick={() => setSelected([])}>
-                Limpar seleção
-              </button>
-            )}
-          </div>
-          {!filtered.length ? (
-            <Empty />
-          ) : (
-            groups.map((g, i) => (
-              <div className="os-board-group" key={g}>
-                <Disclosure
-                  className={`group-${i % 3}`}
-                  open={!collapsed.includes(g)}
-                  onToggle={() =>
-                    setCollapsed((items) =>
-                      items.includes(g)
-                        ? items.filter((item) => item !== g)
-                        : [...items, g],
-                    )
+            <div>
+              {category !== categories[0] && (
+                <div className="os-view-toolbar">
+                  <strong>{category}</strong>
+                  <button
+                    type="button"
+                    className="os-link"
+                    onClick={() => {
+                      setCategory(categories[0]);
+                      reset();
+                    }}
+                  >
+                    Ver todos os documentos
+                  </button>
+                </div>
+              )}
+              <section className="os-section os-document-board">
+                <FilterPanel
+                  activeCount={
+                    [projectId, type, moduleId, status, owner, month].filter(
+                      Boolean,
+                    ).length
                   }
-                  label={
-                    <>
-                      <ChevronRight size={16} aria-hidden="true" />
-                      {group === "project" ? projectName(g) : g}
-                      <small>
-                        {visible.filter((d) => groupKey(d) === g).length}
-                      </small>
-                    </>
+                  search={
+                    <label className="os-search">
+                      <Search size={16} aria-hidden="true" />
+                      <input
+                        type="search"
+                        aria-label="Buscar documentos"
+                        placeholder="Buscar documentos por nome…"
+                        value={query}
+                        onChange={(e) => {
+                          setQuery(e.target.value);
+                          reset();
+                        }}
+                      />
+                    </label>
                   }
                 >
-                  <div className="os-table-scroll">
-                    <table className="os-table os-sheet-table">
-                      <thead>
-                        <tr>
-                          <th>
-                            <input
-                              type="checkbox"
-                              aria-label={`Selecionar documentos de ${g}`}
-                              checked={visible
-                                .filter((d) => groupKey(d) === g)
-                                .every((d) => selected.includes(d.id))}
-                              onChange={(e) => {
-                                const groupIds = visible
-                                  .filter((d) => groupKey(d) === g)
-                                  .map((d) => d.id);
-                                setSelected(
-                                  e.target.checked
-                                    ? [...new Set([...selected, ...groupIds])]
-                                    : selected.filter(
-                                        (id) => !groupIds.includes(id),
-                                      ),
-                                );
-                              }}
-                            />
-                          </th>
-                          <th>Documento</th>
-                          <th>Projeto</th>
-                          <th>Tipo</th>
-                          <th>Versão</th>
-                          <th>Responsável</th>
-                          <th>Atualização</th>
-                          <th>Status</th>
-                          <th>Aprovação</th>
-                          <th>Ações</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visible
-                          .filter((d) => groupKey(d) === g)
-                          .map((d) => (
-                            <EditRecordActions
-                              key={d.id}
-                              title={d.title}
-                              edit={() => {
-                                setEditing(d);
-                                setError("");
-                              }}
-                              remove={async () => {
-                                if (await actions.deleteDocument(d.id)) {
-                                  setSelected((ids) =>
-                                    ids.filter((id) => id !== d.id),
-                                  );
-                                }
-                              }}
-                            >
-                              {(events, trigger) => (
-                                <tr
-                                  {...events}
-                                  className={
-                                    selected.includes(d.id)
-                                      ? "selected-row"
-                                      : ""
-                                  }
-                                >
-                                  <td>
-                                    <input
-                                      type="checkbox"
-                                      aria-label={`Selecionar ${d.title}`}
-                                      checked={selected.includes(d.id)}
-                                      onChange={(e) =>
-                                        setSelected(
-                                          e.target.checked
-                                            ? [...selected, d.id]
-                                            : selected.filter(
-                                                (id) => id !== d.id,
-                                              ),
-                                        )
-                                      }
-                                    />
-                                  </td>
-                                  <td>
-                                    <button
-                                      className="os-document-name"
-                                      onClick={() => {
-                                        setEditing(d);
-                                        setError("");
-                                      }}
-                                    >
-                                      <span
-                                        className={`os-file-icon file-${d.type.toLowerCase()}`}
-                                      >
-                                        <FileText size={17} />
-                                      </span>
-                                      <span>
-                                        <strong>{d.title}</strong>
-                                        <small>
-                                          {d.category ||
-                                            "Qualidade e Regulatório"}
-                                        </small>
-                                      </span>
-                                    </button>
-                                  </td>
-                                  <td>
-                                    <button
-                                      className="os-link"
-                                      onClick={() =>
-                                        navigate(`/app/projects/${d.projectId}`)
-                                      }
-                                    >
-                                      {projectName(d.projectId)}
-                                    </button>
-                                  </td>
-                                  <td>
-                                    <span className="os-badge">{d.type}</span>
-                                  </td>
-                                  <td>v{d.version || "1.0"}</td>
-                                  <td>{userName(database, d.createdBy)}</td>
-                                  <td>
-                                    {formatDate(d.updatedAt || d.createdAt)}
-                                  </td>
-                                  <td>
-                                    <Badge
-                                      state={`status-${d.status || "draft"}`}
-                                    >
-                                      {states[d.status || "draft"]}
-                                    </Badge>
-                                  </td>
-                                  <td>
-                                    <Badge
-                                      state={`status-${d.approvalStatus || "pending"}`}
-                                    >
-                                      {
-                                        approvalLabels[
-                                          d.approvalStatus || "pending"
-                                        ]
-                                      }
-                                    </Badge>
-                                  </td>
-                                  <td>
-                                    <button
-                                      className="os-icon-button"
-                                      title={
-                                        d.fileData
-                                          ? "Baixar arquivo"
-                                          : d.url
-                                            ? "Abrir link"
-                                            : "Exportar registro"
-                                      }
-                                      aria-label={`Baixar ou exportar ${d.title}`}
-                                      onClick={() => download(d)}
-                                    >
-                                      <Download size={16} />
-                                    </button>
-                                    {trigger}
-                                  </td>
-                                </tr>
-                              )}
-                            </EditRecordActions>
-                          ))}
-                      </tbody>
-                    </table>
+                  <div className="os-filters">
+                    <label>
+                      Projeto
+                      <Select
+                        label="Projeto"
+                        value={projectId}
+                        onChange={(next) => {
+                          setProjectId(next);
+                          reset();
+                        }}
+                        options={[
+                          { value: "", label: "Todos os projetos" },
+                          ...projects.map((item) => ({
+                            value: item.id,
+                            label: item.name,
+                          })),
+                        ]}
+                      />
+                    </label>
+                    <label>
+                      Tipo
+                      <Select
+                        label="Tipo"
+                        value={type}
+                        onChange={(next) => {
+                          setType(next);
+                          reset();
+                        }}
+                        options={[
+                          { value: "", label: "Todos os tipos" },
+                          ...[...new Set(docs.map((item) => item.type))].map(
+                            (value) => ({ value, label: value }),
+                          ),
+                        ]}
+                      />
+                    </label>
+                    <label>
+                      Módulo
+                      <Select
+                        label="Módulo"
+                        value={moduleId}
+                        onChange={(next) => {
+                          setModuleId(next);
+                          reset();
+                        }}
+                        options={[
+                          { value: "", label: "Todos os módulos" },
+                          ...modules
+                            .filter((item) =>
+                              projects.some((project) =>
+                                project.moduleIds.includes(item.id),
+                              ),
+                            )
+                            .map((item) => ({
+                              value: item.id,
+                              label: item.name,
+                            })),
+                        ]}
+                      />
+                    </label>
+                    <label>
+                      Status
+                      <Select
+                        label="Status"
+                        value={status}
+                        onChange={(next) => {
+                          setStatus(next);
+                          reset();
+                        }}
+                        options={[
+                          { value: "", label: "Todos os status" },
+                          ...Object.entries(states).map(([value, label]) => ({
+                            value,
+                            label,
+                          })),
+                        ]}
+                      />
+                    </label>
+                    <label>
+                      Responsável
+                      <Select
+                        label="Responsável"
+                        value={owner}
+                        onChange={(next) => {
+                          setOwner(next);
+                          reset();
+                        }}
+                        options={[
+                          { value: "", label: "Todos" },
+                          ...database.users
+                            .filter((item) =>
+                              docs.some((doc) => doc.createdBy === item.id),
+                            )
+                            .map((item) => ({
+                              value: item.id,
+                              label: item.name,
+                            })),
+                        ]}
+                      />
+                    </label>
+                    <label>
+                      Data
+                      <input
+                        type="month"
+                        value={month}
+                        onChange={(e) => {
+                          setMonth(e.target.value);
+                          reset();
+                        }}
+                      />
+                    </label>
+                    <button
+                      className="os-link"
+                      onClick={() => {
+                        setQuery("");
+                        setProjectId("");
+                        setType("");
+                        setModuleId("");
+                        setStatus("");
+                        setOwner("");
+                        setMonth("");
+                        setCategory(categories[0]);
+                        reset();
+                      }}
+                    >
+                      Limpar filtros
+                    </button>
                   </div>
-                </Disclosure>
-              </div>
-            ))
-          )}
-          <footer className="os-pagination">
-            <small>
-              {filtered.length} documentos · página {currentPage} de {pages}
-            </small>
-            <div>
-              <button
-                className="os-button"
-                disabled={currentPage === 1}
-                onClick={() => setPage(currentPage - 1)}
-              >
-                Anterior
-              </button>
-              <button
-                className="os-button"
-                disabled={currentPage === pages}
-                onClick={() => setPage(currentPage + 1)}
-              >
-                Próxima
-              </button>
+                  <div className="os-document-display-options">
+                    <label className="os-document-details-option">
+                      <input
+                        type="checkbox"
+                        checked={showDetails}
+                        onChange={(event) =>
+                          setShowDetails(event.target.checked)
+                        }
+                      />
+                      Mostrar colunas de detalhes
+                    </label>
+                    <Select
+                      label="Agrupar documentos"
+                      value={group}
+                      onChange={(nextValue) => {
+                        setGroup(nextValue);
+                        setCollapsed([]);
+                      }}
+                      options={[
+                        { value: "project", label: "Por projeto" },
+                        { value: "category", label: "Por pasta" },
+                        { value: "none", label: "Sem agrupamento" },
+                      ]}
+                    />
+                    <Select
+                      label="Ordenar documentos"
+                      value={sort}
+                      onChange={(nextValue) => setSort(nextValue)}
+                      options={[
+                        { value: "recent", label: "Mais recentes" },
+                        { value: "name", label: "Nome A–Z" },
+                      ]}
+                    />
+                    <button
+                      className="os-button"
+                      onClick={() =>
+                        exportCsv("documentos.csv", [
+                          [
+                            "Documento",
+                            "Projeto",
+                            "Tipo",
+                            "Versão",
+                            "Responsável",
+                            "Status",
+                          ],
+                          ...filtered
+                            .filter(
+                              (d) =>
+                                !selected.length || selected.includes(d.id),
+                            )
+                            .map((d) => [
+                              d.title,
+                              projectName(d.projectId),
+                              d.type,
+                              d.version || "1.0",
+                              userName(database, d.createdBy),
+                              states[d.status || "draft"],
+                            ]),
+                        ])
+                      }
+                    >
+                      <Download size={15} />
+                      Exportar {selected.length ? `(${selected.length})` : ""}
+                    </button>
+                    {selected.length > 0 && (
+                      <button
+                        className="os-link"
+                        onClick={() => setSelected([])}
+                      >
+                        Limpar seleção
+                      </button>
+                    )}
+                  </div>
+                </FilterPanel>
+                {!filtered.length ? (
+                  <Empty />
+                ) : (
+                  groups.map((g, i) => (
+                    <div className="os-board-group" key={g}>
+                      <Disclosure
+                        className={`group-${i % 3}`}
+                        open={!collapsed.includes(g)}
+                        onToggle={() =>
+                          setCollapsed((items) =>
+                            items.includes(g)
+                              ? items.filter((item) => item !== g)
+                              : [...items, g],
+                          )
+                        }
+                        label={
+                          <>
+                            <ChevronRight size={16} aria-hidden="true" />
+                            {group === "project" ? projectName(g) : g}
+                            <small>
+                              {visible.filter((d) => groupKey(d) === g).length}
+                            </small>
+                          </>
+                        }
+                      >
+                        <div className="os-table-scroll">
+                          <table
+                            className="os-table os-sheet-table"
+                            data-detail-columns={showDetails}
+                          >
+                            <thead>
+                              <tr>
+                                <th>
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`Selecionar documentos de ${g}`}
+                                    checked={visible
+                                      .filter((d) => groupKey(d) === g)
+                                      .every((d) => selected.includes(d.id))}
+                                    onChange={(e) => {
+                                      const groupIds = visible
+                                        .filter((d) => groupKey(d) === g)
+                                        .map((d) => d.id);
+                                      setSelected(
+                                        e.target.checked
+                                          ? [
+                                              ...new Set([
+                                                ...selected,
+                                                ...groupIds,
+                                              ]),
+                                            ]
+                                          : selected.filter(
+                                              (id) => !groupIds.includes(id),
+                                            ),
+                                      );
+                                    }}
+                                  />
+                                </th>
+                                <th>Documento</th>
+                                <th hidden={!showDetails}>Projeto</th>
+                                <th hidden={!showDetails}>Tipo</th>
+                                <th hidden={!showDetails}>Versão</th>
+                                <th hidden={!showDetails}>Responsável</th>
+                                <th hidden={!showDetails}>Atualização</th>
+                                <th>Status</th>
+                                <th hidden={!showDetails}>Aprovação</th>
+                                <th>Ações</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {visible
+                                .filter((d) => groupKey(d) === g)
+                                .map((d) => (
+                                  <EditRecordActions
+                                    key={d.id}
+                                    title={d.title}
+                                    edit={() => {
+                                      setEditing(d);
+                                      setError("");
+                                    }}
+                                    remove={async () => {
+                                      if (await actions.deleteDocument(d.id)) {
+                                        setSelected((ids) =>
+                                          ids.filter((id) => id !== d.id),
+                                        );
+                                      }
+                                    }}
+                                  >
+                                    {(events, trigger) => (
+                                      <tr
+                                        {...events}
+                                        className={
+                                          selected.includes(d.id)
+                                            ? "selected-row"
+                                            : ""
+                                        }
+                                      >
+                                        <td>
+                                          <input
+                                            type="checkbox"
+                                            aria-label={`Selecionar ${d.title}`}
+                                            checked={selected.includes(d.id)}
+                                            onChange={(e) =>
+                                              setSelected(
+                                                e.target.checked
+                                                  ? [...selected, d.id]
+                                                  : selected.filter(
+                                                      (id) => id !== d.id,
+                                                    ),
+                                              )
+                                            }
+                                          />
+                                        </td>
+                                        <td>
+                                          <button
+                                            className="os-document-name"
+                                            onClick={() => {
+                                              setEditing(d);
+                                              setError("");
+                                            }}
+                                          >
+                                            <span
+                                              className={`os-file-icon file-${d.type.toLowerCase()}`}
+                                            >
+                                              <FileText size={17} />
+                                            </span>
+                                            <span>
+                                              <strong>{d.title}</strong>
+                                              <small>
+                                                {d.category ||
+                                                  "Qualidade e Regulatório"}
+                                              </small>
+                                            </span>
+                                          </button>
+                                        </td>
+                                        <td hidden={!showDetails}>
+                                          <button
+                                            className="os-link"
+                                            onClick={() =>
+                                              navigate(
+                                                `/app/projects/${d.projectId}`,
+                                              )
+                                            }
+                                          >
+                                            {projectName(d.projectId)}
+                                          </button>
+                                        </td>
+                                        <td hidden={!showDetails}>
+                                          <span className="os-badge">
+                                            {d.type}
+                                          </span>
+                                        </td>
+                                        <td hidden={!showDetails}>
+                                          v{d.version || "1.0"}
+                                        </td>
+                                        <td hidden={!showDetails}>
+                                          {userName(database, d.createdBy)}
+                                        </td>
+                                        <td hidden={!showDetails}>
+                                          {formatDate(
+                                            d.updatedAt || d.createdAt,
+                                          )}
+                                        </td>
+                                        <td>
+                                          <Badge
+                                            state={`status-${d.status || "draft"}`}
+                                          >
+                                            {states[d.status || "draft"]}
+                                          </Badge>
+                                        </td>
+                                        <td hidden={!showDetails}>
+                                          <Badge
+                                            state={`status-${d.approvalStatus || "pending"}`}
+                                          >
+                                            {
+                                              approvalLabels[
+                                                d.approvalStatus || "pending"
+                                              ]
+                                            }
+                                          </Badge>
+                                        </td>
+                                        <td>
+                                          <button
+                                            className="os-icon-button"
+                                            title={
+                                              d.fileData
+                                                ? "Baixar arquivo"
+                                                : d.url
+                                                  ? "Abrir link"
+                                                  : "Exportar registro"
+                                            }
+                                            aria-label={`Baixar ou exportar ${d.title}`}
+                                            onClick={() => download(d)}
+                                          >
+                                            <Download size={16} />
+                                          </button>
+                                          {trigger}
+                                        </td>
+                                      </tr>
+                                    )}
+                                  </EditRecordActions>
+                                ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </Disclosure>
+                    </div>
+                  ))
+                )}
+                <footer className="os-pagination">
+                  <small>
+                    {filtered.length} documentos · página {currentPage} de{" "}
+                    {pages}
+                  </small>
+                  <div>
+                    <button
+                      className="os-button"
+                      disabled={currentPage === 1}
+                      onClick={() => setPage(currentPage - 1)}
+                    >
+                      Anterior
+                    </button>
+                    <button
+                      className="os-button"
+                      disabled={currentPage === pages}
+                      onClick={() => setPage(currentPage + 1)}
+                    >
+                      Próxima
+                    </button>
+                  </div>
+                </footer>
+              </section>
             </div>
-          </footer>
-        </section>
-      </div>
-      <aside className="os-rail">
-        <section className="os-section" aria-label="Documento em destaque">
-          {featured ? (
-            <>
-              <div className="os-document-preview">
-                <FileText size={54} />
-                <span>{featured.type}</span>
-              </div>
-              <h2>{featured.title}</h2>
-              <p className="os-muted">
-                {projectName(featured.projectId)} · v{featured.version || "1.0"}
-              </p>
-              <p className="os-muted">
-                {featured.fileData
-                  ? "Arquivo salvo neste navegador"
-                  : featured.url
-                    ? "Documento externo"
-                    : "Registro sem arquivo anexado"}
-              </p>
-              <button
-                className="os-button primary"
-                onClick={() => setEditing(featured)}
-              >
-                Abrir documento
-              </button>
-            </>
-          ) : (
-            <Empty text="Sem documentos" />
-          )}
-        </section>
-        <details className="os-compact-details">
-          <summary>Atividade recente <ChevronDown size={16} aria-hidden="true" /></summary>
-          <RecentActivity {...props} />
-        </details>
-      </aside>
+            {featured && (
+              <aside className="os-rail">
+                <section
+                  className="os-section"
+                  aria-label="Documento selecionado"
+                >
+                  <div className="os-document-preview">
+                    <FileText size={54} />
+                    <span>{featured.type}</span>
+                  </div>
+                  <h2>{featured.title}</h2>
+                  <p className="os-muted">
+                    {projectName(featured.projectId)} · v
+                    {featured.version || "1.0"}
+                  </p>
+                  <p className="os-muted">
+                    {featured.fileData
+                      ? "Arquivo salvo neste navegador"
+                      : featured.url
+                        ? "Documento externo"
+                        : "Registro sem arquivo anexado"}
+                  </p>
+                  <button
+                    className="os-button primary"
+                    onClick={() => setEditing(featured)}
+                  >
+                    Abrir documento
+                  </button>
+                </section>
+              </aside>
+            )}
+          </div>
+        )}
+      </PageTabs>
+      <details className="os-compact-details">
+        <summary>
+          Atividade recente <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <RecentActivity {...props} />
+      </details>
       {(creating || editing) && (
         <Modal
           title={
@@ -755,7 +829,7 @@ export function Documents({
           )}
         </Modal>
       )}
-    </div>
+    </>
   );
 }
 function DocumentForm({

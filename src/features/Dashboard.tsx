@@ -1,17 +1,19 @@
-import { Metric } from "../components/os/controls";
 import {
   ArrowRight,
-  CircleAlert,
   ChevronDown,
+  ChevronRight,
   Clock3,
-  FolderKanban,
-  Flag,
   ShieldCheck,
 } from "lucide-react";
 import type { Database, Project } from "../domain/model";
-import { formatDate, progress, userName } from "../domain/selectors";
+import {
+  formatDate,
+  progress,
+  projectClient,
+  stageName,
+  userName,
+} from "../domain/selectors";
 import { modules } from "../domain/catalog";
-import { ProjectCard } from "../components/os/ProjectCard";
 import { governancePath } from "./Governance";
 
 export function Dashboard({
@@ -45,26 +47,18 @@ export function Dashboard({
     {
       label: "Projetos ativos",
       value: projects.filter((item) => item.status === "active").length,
-      icon: FolderKanban,
-      tone: "blue",
     },
     {
       label: "Em aprovação",
       value: approvals.length,
-      icon: ShieldCheck,
-      tone: "amber",
     },
     {
       label: "Pendências críticas",
       value: critical.length,
-      icon: CircleAlert,
-      tone: "red",
     },
     {
       label: "Entregas da semana",
       value: due.length,
-      icon: Flag,
-      tone: "purple",
     },
   ];
   const activities = database.activities
@@ -96,17 +90,25 @@ export function Dashboard({
   ]
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 5);
-  const nextApproval = [...approvals].sort(
-    (a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"),
+  const nextApproval = [...approvals].sort((a, b) =>
+    (a.dueDate || "9999").localeCompare(b.dueDate || "9999"),
   )[0];
   const nextDeadline = upcoming[0];
   const priority = nextApproval ?? nextDeadline;
   const priorityDate = nextApproval ? nextApproval.dueDate : nextDeadline?.date;
-  const priorityProject = projects.find((project) => project.id === priority?.projectId);
+  const priorityProject = projects.find(
+    (project) => project.id === priority?.projectId,
+  );
   return (
-    <div className="os-dashboard">
+    <div
+      className={`os-dashboard${projects.length ? "" : " os-dashboard-empty"}`}
+      data-tour="dashboard"
+    >
       {priority && (
-        <section className="os-dashboard-priority" aria-labelledby="dashboard-priority-title">
+        <section
+          className="os-dashboard-priority"
+          aria-labelledby="dashboard-priority-title"
+        >
           <div>
             <span className="os-dashboard-priority-label">
               {nextApproval ? <ShieldCheck size={18} /> : <Clock3 size={18} />}
@@ -116,14 +118,18 @@ export function Dashboard({
           </div>
           <div className="os-dashboard-priority-action">
             <strong>{priorityProject?.name}</strong>
-            {priorityDate && <time dateTime={priorityDate}>{formatDate(priorityDate)}</time>}
+            {priorityDate && (
+              <time dateTime={priorityDate}>{formatDate(priorityDate)}</time>
+            )}
             <button
               className="os-button"
-              onClick={() => navigate(
-                nextApproval
-                  ? `${governancePath}/approvals`
-                  : `/app/projects/${priority.projectId}`,
-              )}
+              onClick={() =>
+                navigate(
+                  nextApproval
+                    ? `${governancePath}/approvals`
+                    : `/app/projects/${priority.projectId}`,
+                )
+              }
             >
               {nextApproval ? "Revisar aprovações" : "Abrir projeto"}
               <ArrowRight size={16} />
@@ -132,47 +138,56 @@ export function Dashboard({
         </section>
       )}
       <div className="os-primary">
-        <div className="os-kpis" role="group" aria-label="Indicadores do workspace" data-tour="dashboard">
-          {metrics.map(({ label, value, icon: Icon, tone }) => (
-            <Metric
-              key={label}
-              label={label}
-              value={value}
-              icon={<Icon size={19} />}
-              tone={tone}
-            />
-          ))}
-        </div>
         <section className="os-section">
-          <div className="os-section-head">
-            <div>
-              <h2>Projetos em destaque</h2>
+          {projects.length > 0 && (
+            <div className="os-section-head">
+              <div>
+                <h2>Projetos em destaque</h2>
+              </div>
+              <button
+                className="os-link"
+                onClick={() => navigate("/app/projects")}
+              >
+                Ver portfólio <ArrowRight size={15} />
+              </button>
             </div>
-            <button
-              className="os-link"
-              onClick={() => navigate("/app/projects")}
-            >
-              Ver portfólio <ArrowRight size={15} />
-            </button>
-          </div>
+          )}
           {projects.length ? (
-            <div className="os-card-grid">
+            <ul className="os-grouped-list">
               {projects.slice(0, 4).map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  database={database}
-                  project={project}
-                  navigate={navigate}
-                />
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    data-project-source={project.id}
+                    onClick={() =>
+                      navigate(`/app/projects/${project.id}`, project.id)
+                    }
+                  >
+                    <span>
+                      <strong data-motion-part="title">{project.name}</strong>
+                      <small>{projectClient(database, project)}</small>
+                    </span>
+                    <small>{stageName(database, project)}</small>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <div className="os-empty">
-              Nenhum projeto ainda.{" "}
-              <button onClick={() => navigate("/app/projects/new")}>
-                Crie seu primeiro projeto
+              <h2>Crie seu primeiro projeto</h2>
+              <p>
+                Depois de criar um projeto, acompanhe por aqui os prazos e as
+                aprovações.
+              </p>
+              <button
+                type="button"
+                className="os-button primary"
+                data-tour="new-project"
+                onClick={() => navigate("/app/projects/new")}
+              >
+                Novo projeto
               </button>
-              .
             </div>
           )}
         </section>
@@ -180,6 +195,19 @@ export function Dashboard({
           <summary>
             Detalhes do portfólio <ChevronDown size={16} aria-hidden="true" />
           </summary>
+          {projects.length > 0 && (
+            <dl
+              className="os-summary-strip"
+              aria-label="Indicadores do workspace"
+            >
+              {metrics.map(({ label, value }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <div className="os-dashboard-details">
             <section className="os-section os-methodology">
               <div className="os-section-head">
@@ -242,7 +270,10 @@ export function Dashboard({
                     <div key={status}>
                       <span className={`health-dot ${status}`} />
                       <strong>
-                        {projects.filter((item) => item.health === status).length}
+                        {
+                          projects.filter((item) => item.health === status)
+                            .length
+                        }
                       </strong>
                       <small>
                         {
@@ -274,55 +305,57 @@ export function Dashboard({
           </div>
         </details>
       </div>
-      <aside className="os-rail">
-        <section className="os-section">
-          <div className="os-section-head">
-            <h2>Próximos marcos</h2>
-          </div>
-          {upcoming.length ? (
-            upcoming.map((item) => (
-              <button
-                className="os-feed-item"
-                key={item.id}
-                onClick={() => navigate(`/app/projects/${item.projectId}`)}
-              >
-                <Clock3 size={16} />
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>{formatDate(item.date)}</small>
-                </span>
-              </button>
-            ))
-          ) : (
-            <p className="os-muted">Nenhum prazo próximo.</p>
-          )}
-        </section>
-        <section className="os-section">
-          <div className="os-section-head">
-            <h2>Atividades recentes</h2>
-          </div>
-          {activities.length ? (
-            activities.map((item) => (
-              <button
-                className="os-feed-item"
-                key={item.id}
-                onClick={() => navigate(`/app/projects/${item.projectId}`)}
-              >
-                <span className="os-feed-dot" />
-                <span>
-                  <strong>{userName(database, item.actorId)}</strong>{" "}
-                  {item.summary}
-                  <small>
-                    {new Date(item.createdAt).toLocaleDateString("pt-BR")}
-                  </small>
-                </span>
-              </button>
-            ))
-          ) : (
-            <p className="os-muted">Ações dos projetos aparecerão aqui.</p>
-          )}
-        </section>
-      </aside>
+      {(upcoming.length > 0 || activities.length > 0) && (
+        <aside className="os-rail">
+          <section className="os-dashboard-feed">
+            <div className="os-section-head">
+              <h2>Próximos marcos</h2>
+            </div>
+            {upcoming.length ? (
+              upcoming.map((item) => (
+                <button
+                  className="os-feed-item"
+                  key={item.id}
+                  onClick={() => navigate(`/app/projects/${item.projectId}`)}
+                >
+                  <Clock3 size={16} />
+                  <span>
+                    <strong>{item.title}</strong>
+                    <small>{formatDate(item.date)}</small>
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p className="os-muted">Nenhum prazo próximo.</p>
+            )}
+          </section>
+          <section className="os-dashboard-feed">
+            <div className="os-section-head">
+              <h2>Atividades recentes</h2>
+            </div>
+            {activities.length ? (
+              activities.map((item) => (
+                <button
+                  className="os-feed-item"
+                  key={item.id}
+                  onClick={() => navigate(`/app/projects/${item.projectId}`)}
+                >
+                  <span className="os-feed-dot" />
+                  <span>
+                    <strong>{userName(database, item.actorId)}</strong>{" "}
+                    {item.summary}
+                    <small>
+                      {new Date(item.createdAt).toLocaleDateString("pt-BR")}
+                    </small>
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p className="os-muted">Ações dos projetos aparecerão aqui.</p>
+            )}
+          </section>
+        </aside>
+      )}
     </div>
   );
 }

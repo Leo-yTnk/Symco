@@ -11,12 +11,26 @@ import {
 } from "../domain/selectors";
 import { modules } from "../domain/catalog";
 import { Empty, Metrics, exportCsv, type PageProps } from "./workspaceUi";
-export function Reports({ database, projects, navigate }: PageProps) {
-  const [client, setClient] = useState("");
-  const [owner, setOwner] = useState("");
-  const [status, setStatus] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+const emptyFilters = { client: "", owner: "", status: "", from: "", to: "" };
+export type ReportFilters = typeof emptyFilters;
+
+export function Reports({
+  database,
+  projects,
+  navigate,
+  initialFilters = emptyFilters,
+  remember,
+}: PageProps & {
+  initialFilters?: ReportFilters;
+  remember: (filters: ReportFilters) => void;
+}) {
+  const [filters, setFilters] = useState(initialFilters);
+  const { client, owner, status, from, to } = filters;
+  function updateFilters(changes: Partial<ReportFilters>) {
+    const next = { ...filters, ...changes };
+    setFilters(next);
+    remember(next);
+  }
   const filtered = projects.filter(
     (p) =>
       (!client || p.clientId === client) &&
@@ -71,7 +85,7 @@ export function Reports({ database, projects, navigate }: PageProps) {
   ];
   return (
     <>
-      <section className="os-section">
+      <div className="os-analysis-toolbar">
         <FilterPanel
           activeCount={[client, owner, status, from, to].filter(Boolean).length}
           actions={
@@ -111,7 +125,7 @@ export function Reports({ database, projects, navigate }: PageProps) {
               <Select
                 label="Cliente"
                 value={client}
-                onChange={(nextValue) => setClient(nextValue)}
+                onChange={(nextValue) => updateFilters({ client: nextValue })}
                 options={[
                   { value: "", label: "Todos os clientes" },
                   ...database.clients
@@ -125,7 +139,7 @@ export function Reports({ database, projects, navigate }: PageProps) {
               <Select
                 label="Responsável"
                 value={owner}
-                onChange={(nextValue) => setOwner(nextValue)}
+                onChange={(nextValue) => updateFilters({ owner: nextValue })}
                 options={[
                   { value: "", label: "Todos" },
                   ...database.users
@@ -139,7 +153,7 @@ export function Reports({ database, projects, navigate }: PageProps) {
               <Select
                 label="Status"
                 value={status}
-                onChange={(nextValue) => setStatus(nextValue)}
+                onChange={(nextValue) => updateFilters({ status: nextValue })}
                 options={[
                   { value: "", label: "Todos" },
                   ...Object.entries(projectStatusLabels).map(([v, l]) => ({
@@ -155,7 +169,7 @@ export function Reports({ database, projects, navigate }: PageProps) {
                 type="date"
                 aria-label="Início do período"
                 value={from}
-                onChange={(e) => setFrom(e.target.value)}
+                onChange={(e) => updateFilters({ from: e.target.value })}
               />
             </label>
             <label>
@@ -164,122 +178,127 @@ export function Reports({ database, projects, navigate }: PageProps) {
                 type="date"
                 min={from}
                 value={to}
-                onChange={(e) => setTo(e.target.value)}
+                onChange={(e) => updateFilters({ to: e.target.value })}
               />
             </label>
             <button
               className="os-link"
               onClick={() => {
-                setClient("");
-                setOwner("");
-                setStatus("");
-                setFrom("");
-                setTo("");
+                updateFilters(emptyFilters);
               }}
             >
               Limpar filtros
             </button>
           </div>
         </FilterPanel>
-      </section>
-      <Metrics
-        items={[
-          { label: "Projetos no período", value: filtered.length },
-          { label: "Progresso médio", value: `${average}%` },
-          {
-            label: "Tarefas concluídas",
-            value: tasks.filter((t) => t.status === "done").length,
-          },
-          {
-            label: "Aprovações pendentes",
-            value: database.approvals.filter(
-              (a) => ids.has(a.projectId) && a.status === "pending",
-            ).length,
-          },
-        ]}
-      />
-      <div className="os-report-grid">
-        {charts.map((chart, i) => (
-          <section className="os-section" key={chart.title}>
-            <h2>{chart.title}</h2>
-            {chart.items.length && filtered.length ? (
-              <div
-                className="os-chart"
-                role="img"
-                aria-label={
-                  chart.title +
-                  ": " +
-                  chart.items.map((v) => `${v.label} ${v.value}`).join(", ")
-                }
-              >
-                {chart.items.map((item, j) => (
-                  <div className="os-chart-row" key={item.label}>
-                    <span>{item.label}</span>
-                    <div>
-                      <span
-                        className={`chart-tone-${(i + j) % 4}`}
-                        style={{
-                          width: `${(item.value / Math.max(1, ...chart.items.map((v) => v.value))) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <strong>{item.value}</strong>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Empty text="Sem dados para este filtro" />
-            )}
-          </section>
-        ))}
       </div>
-      <section className="os-section">
-        <h2>Principais métricas por projeto</h2>
-        {filtered.length ? (
-          <div className="os-table-scroll">
-            <table className="os-table">
-              <thead>
-                <tr>
-                  <th>Projeto</th>
-                  <th>Cliente</th>
-                  <th>Responsável</th>
-                  <th>Progresso</th>
-                  <th>Status</th>
-                  <th>Prazo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((p) => (
-                  <tr key={p.id}>
-                    <td>
-                      <button
-                        className="os-link"
-                        onClick={() => navigate(`/app/projects/${p.id}`)}
-                      >
-                        {p.name}
-                      </button>
-                    </td>
-                    <td>{projectClient(database, p)}</td>
-                    <td>{userName(database, p.ownerId)}</td>
-                    <td>
-                      <span className="os-progress">
-                        <span
-                          style={{ width: `${progress(database, p.id)}%` }}
-                        />
-                      </span>
-                      {progress(database, p.id)}%
-                    </td>
-                    <td>{projectStatusLabels[p.status]}</td>
-                    <td>{formatDate(p.dueDate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {!filtered.length ? (
+        <section className="os-section">
+          <Empty
+            text={
+              projects.length
+                ? "Nenhum projeto corresponde aos filtros"
+                : "Sem projetos para analisar"
+            }
+          />
+        </section>
+      ) : (
+        <>
+          <Metrics
+            items={[
+              { label: "Projetos no período", value: filtered.length },
+              { label: "Progresso médio", value: `${average}%` },
+              {
+                label: "Tarefas concluídas",
+                value: tasks.filter((t) => t.status === "done").length,
+              },
+              {
+                label: "Aprovações pendentes",
+                value: database.approvals.filter(
+                  (a) => ids.has(a.projectId) && a.status === "pending",
+                ).length,
+              },
+            ]}
+          />
+          <div className="os-report-grid">
+            {charts.map((chart) => (
+              <section key={chart.title}>
+                <h2>{chart.title}</h2>
+                {chart.items.length ? (
+                  <div
+                    className="os-chart"
+                    role="img"
+                    aria-label={
+                      chart.title +
+                      ": " +
+                      chart.items.map((v) => `${v.label} ${v.value}`).join(", ")
+                    }
+                  >
+                    {chart.items.map((item) => (
+                      <div className="os-chart-row" key={item.label}>
+                        <span>{item.label}</span>
+                        <div>
+                          <span
+                            style={{
+                              width: `${(item.value / Math.max(1, ...chart.items.map((v) => v.value))) * 100}%`,
+                            }}
+                          />
+                        </div>
+                        <strong>{item.value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <Empty text="Sem dados para este filtro" />
+                )}
+              </section>
+            ))}
           </div>
-        ) : (
-          <Empty />
-        )}
-      </section>
+          <section className="os-section">
+            <h2>Principais métricas por projeto</h2>
+            <div className="os-table-scroll">
+              <table className="os-table">
+                <thead>
+                  <tr>
+                    <th>Projeto</th>
+                    <th>Cliente</th>
+                    <th>Responsável</th>
+                    <th>Progresso</th>
+                    <th>Status</th>
+                    <th>Prazo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <button
+                          className="os-link"
+                          onClick={() => navigate(`/app/projects/${p.id}`)}
+                        >
+                          {p.name}
+                        </button>
+                      </td>
+                      <td>{projectClient(database, p)}</td>
+                      <td>{userName(database, p.ownerId)}</td>
+                      <td>
+                        <span className="os-progress">
+                          <span
+                            style={{ width: `${progress(database, p.id)}%` }}
+                          />
+                        </span>
+                        {progress(database, p.id)}%
+                      </td>
+                      <td>{projectStatusLabels[p.status]}</td>
+                      <td>{formatDate(p.dueDate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
     </>
   );
 }

@@ -1,80 +1,77 @@
 .os-shell {
-  display: grid;
-  grid-template-columns: var(--sidebar-size) minmax(0, 1fr);
-  transition: grid-template-columns var(--duration-layout) var(--ease-layout);
+  --workspace-bottom-clearance: 0px;
   min-height: 100vh;
-}
-.os-shell.os-collapsed {
-  grid-template-columns: var(--sidebar-compact) minmax(0, 1fr);
 }
 .os-workspace {
   min-width: 0;
-  background-color: var(--canvas);
-  background-image:
-    radial-gradient(ellipse 820px 500px at 96% 0%, color-mix(in srgb, var(--canvas-glow-primary) var(--canvas-glow), transparent), transparent 85%),
-    radial-gradient(ellipse 620px 400px at 0% 19%, color-mix(in srgb, var(--canvas-glow-secondary) calc(var(--canvas-glow) / 2), transparent), transparent 90%);
+  background: var(--canvas);
 }
 .os-topbar {
-  min-height: var(--topbar-size);
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--gutter);
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: 20;
+  background: var(--canvas);
+  padding-block-start: env(safe-area-inset-top, 0px);
 }
-/* Keep the blur on a separate layer so popovers keep their positioning. */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .os-topbar {
-    background: transparent;
-    border-bottom-color: var(--glass-border);
-  }
-  .os-topbar::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: color-mix(in srgb, var(--surface) var(--glass-opacity), transparent);
-    box-shadow: inset 0 1px var(--glass-highlight);
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
-    pointer-events: none;
-  }
-}
-.os-workspace-select {
-  display: flex;
+.os-topbar-inner {
+  min-height: var(--topbar-size);
+  display: grid;
+  grid-template-areas: "workspace navigation search utilities";
+  grid-template-columns: minmax(0, 1fr) auto minmax(10rem, 0.65fr) auto;
   align-items: center;
   gap: var(--space-2);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: var(--space-2) var(--gutter);
 }
-.workspace-icon {
-  display: grid;
-  place-items: center;
-  background: var(--navy-raised);
-  color: var(--nav-strong);
+.os-workspace-select {
+  grid-area: workspace;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+}
+.os-nav-brand {
   flex: none;
-  width: 23px;
-  height: 23px;
-  border-radius: var(--radius-sm);
-  corner-shape: var(--corner-shape);
-  font-weight: bold;
+  padding-inline: var(--space-3) var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.os-nav-brand > span {
+  color: var(--rail-accent);
+}
+.os-nav-brand small {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 650;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-block-start: 2px;
 }
 .os-workspace-select .os-button.os-select {
+  width: auto;
+  min-width: 0;
   border: 0;
   color: var(--ink-soft);
-  font-size: var(--text-base);
-  font-weight: 700;
   background: transparent;
-  max-width: 175px;
+}
+.os-topbar-utilities {
+  grid-area: utilities;
+  justify-self: end;
+}
+.os-topbar-utilities .os-user {
+  padding-inline: 0 var(--space-2);
 }
 .os-search-wrap {
   position: relative;
-  margin: 0 auto;
-  flex: 1;
+  grid-area: search;
   min-width: 0;
-  max-width: 420px;
+}
+.os-topbar .os-search {
+  background: var(--surface);
 }
 .os-search {
   display: flex;
@@ -219,7 +216,7 @@
 }
 .os-main {
   padding: var(--space-8) var(--gutter) var(--space-12);
-  max-width: 1520px;
+  max-width: 1320px;
   margin-inline: auto;
 }
 .os-page-header {
@@ -228,7 +225,7 @@
   gap: var(--space-4);
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-4);
 }
 .os-page-header h1 {
   margin: 0;
@@ -250,84 +247,39 @@
 .os-page-header p {
   margin-top: var(--space-2);
 }
-.os-scrim {
-  display: none;
-}
-@media (max-width: 1200px) {
-  .os-user > span:last-child {
-    display: none;
+@media (max-width: 1159px) {
+  .os-topbar-inner {
+    grid-template-areas: "workspace search utilities" "navigation navigation navigation";
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 1fr) auto;
   }
 }
 @media (max-width: 767px) {
-  .os-shell,
-  .os-shell.os-collapsed {
-    display: block;
+  .os-shell {
+    --workspace-bottom-clearance: calc(64px + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px));
   }
-  .os-sidebar {
-    position: fixed;
-    width: min(290px, 85vw);
-    translate: -100% 0;
-    visibility: hidden;
-    transition:
-      translate var(--duration-layout) var(--ease-layout),
-      visibility var(--duration-layout);
+  :root:has(.os-primary-nav) {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
-  .os-sidebar.mobile-open {
-    translate: 0;
-    visibility: visible;
-  }
-  .os-scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: var(--scrim);
-    border: 0;
-    z-index: 25;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity var(--duration-normal),
-      visibility var(--duration-normal);
-  }
-  .os-scrim[data-open="true"] {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-  }
-  .os-mobile-menu {
-    display: inline-flex;
-  }
-  .os-topbar {
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-  .os-sidebar .os-sidebar-toggle {
-    display: none;
-  }
-  .os-sidebar .os-mobile-close {
-    flex: none;
-    width: var(--tap-size);
-    min-height: var(--tap-size);
-    color: var(--nav-strong);
-    background: var(--nav-surface);
-    border-color: var(--nav-line);
-  }
-  .os-search-wrap {
-    order: 1;
-    flex-basis: 100%;
-    max-width: none;
-  }
-  .os-workspace-select {
-    margin-right: auto;
-    min-width: 0;
+  .os-topbar-inner {
+    grid-template-areas: "workspace utilities" "search search";
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .os-workspace-select .os-select {
-    max-width: 132px;
-    padding-inline: 0;
+    padding-inline: var(--space-1);
   }
   .os-main {
-    padding-top: var(--space-5);
+    padding-block: var(--space-5) calc(var(--space-6) + var(--workspace-bottom-clearance));
     --panel-padding: var(--space-4);
+  }
+}
+@media (max-width: 440px) {
+  .os-topbar-utilities .os-user {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 450px) {
+  .os-topbar {
+    position: relative;
   }
 }

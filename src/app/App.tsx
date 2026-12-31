@@ -1,7 +1,7 @@
-import { WorkspaceSidebar } from "../components/os/WorkspaceSidebar";
 import { WorkspaceNotices } from "../components/os/WorkspaceNotices";
 import { WorkspaceTopBar } from "../components/os/WorkspaceTopBar";
 import { Button } from "../components/os/controls";
+import { PageTabs } from "../components/os/PageTabs";
 import { useEffect, useRef, useState } from "react";
 import { useRouteMotion } from "./useRouteMotion";
 import {
@@ -23,7 +23,7 @@ import { ProjectDetail, projectLocation } from "../features/ProjectDetail";
 import { NewProject } from "../features/NewProject";
 import { Documents } from "../features/Documents";
 import { Automations } from "../features/Automations";
-import { Reports } from "../features/Reports";
+import { Reports, type ReportFilters } from "../features/Reports";
 import {
   SettingsPage,
   settingsPath,
@@ -47,25 +47,42 @@ import {
 
 import type { DatabaseRepository } from "../repositories/databaseRepository";
 
+const projectsPath = "/app/projects";
+const analysisPath = projectsPath + "/analysis";
+const workspaceActions = [
+  { label: "Automações", path: "/app/automations", icon: Zap },
+  { label: "Configurações", path: settingsPath, icon: Settings },
+];
+const projectTabs = { portfolio: "Portfólio", analysis: "Análise" };
+
+function isPortfolioPath(path: string) {
+  return [projectsPath, "/app/portfolio", "/app/calendar"].includes(path);
+}
+
+function projectSection(path: string) {
+  if (isPortfolioPath(path)) return "portfolio";
+  if (path === analysisPath || path === "/app/reports") return "analysis";
+}
+
 const navigation = [
   {
-    links: [{ label: "Visão Geral", path: "/app", icon: LayoutDashboard }],
+    label: "Visão Geral",
+    mobileLabel: "Início",
+    path: "/app",
+    icon: LayoutDashboard,
   },
+  { label: "Projetos", path: projectsPath, icon: FolderKanban },
+  { label: "Documentos", path: "/app/documents", icon: FileText },
+  { label: "Governança", path: governancePath, icon: ShieldCheck },
+];
+
+const searchDestinations = [
+  ...navigation,
+  ...workspaceActions,
   {
-    heading: "Gestão",
-    links: [
-      { label: "Projetos", path: "/app/projects", icon: FolderKanban },
-      { label: "Documentos", path: "/app/documents", icon: FileText },
-      { label: "Governança", path: governancePath, icon: ShieldCheck },
-    ],
-  },
-  {
-    heading: "Sistema",
-    links: [
-      { label: "Automações", path: "/app/automations", icon: Zap },
-      { label: "Relatórios", path: "/app/reports", icon: BarChart3 },
-      { label: "Configurações", path: settingsPath, icon: Settings },
-    ],
+    label: "Relatórios e análise do portfólio",
+    path: analysisPath,
+    icon: BarChart3,
   },
 ];
 
@@ -104,10 +121,6 @@ export default function App({
       currentUser.workspaceId ||
       "symco",
   );
-  const [sidebar, setSidebar] = useState(true);
-  const [mobileNav, setMobileNav] = useState(false);
-  const mobileMenu = useRef<HTMLButtonElement>(null);
-  const mobileClose = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
@@ -136,43 +149,52 @@ export default function App({
       : loadOnboarding(),
   );
   const [tourOpen, setTourOpen] = useState(false);
-  const { path: route, navigate, replaceRoute, returnToProjectList, projectOrigin } = useRouteMotion(
-    {
-      readPath,
-      workspaceId,
-      pageHeading,
-      samePage: (from, to) =>
-        Boolean(
-          from.split("?", 1)[0] === to.split("?", 1)[0] ||
-            (governanceSection(from) && governanceSection(to)) ||
-            (settingsSection(from) && settingsSection(to)),
-        ),
-      animate:
-        !!onboarding.completed &&
-        !mobileNav &&
-        !searchOpen &&
-        !notificationsOpen &&
-        !tourOpen,
-      closeOverlays: () => {
-        setMobileNav(false);
-        setSearchOpen(false);
-        setNotificationsOpen(false);
-      },
+  const {
+    path: route,
+    navigate,
+    replaceRoute,
+    returnToProjectList,
+    projectOrigin,
+  } = useRouteMotion({
+    readPath,
+    workspaceId,
+    pageHeading,
+    samePage: (from, to) =>
+      Boolean(
+        from.split("?", 1)[0] === to.split("?", 1)[0] ||
+          (projectSection(from.split("?", 1)[0]) &&
+            projectSection(to.split("?", 1)[0])) ||
+          (governanceSection(from) && governanceSection(to)) ||
+          (settingsSection(from) && settingsSection(to)),
+      ),
+    animate:
+      !!onboarding.completed && !searchOpen && !notificationsOpen && !tourOpen,
+    closeOverlays: () => {
+      setSearchOpen(false);
+      setNotificationsOpen(false);
     },
-  );
+  });
   const [path, queryString] = route.split("?");
   const routeParams = new URLSearchParams(queryString);
   const governanceTab = governanceSection(path);
   const settingsTab = settingsSection(path);
   const safeMode = path === preferencesSafePath;
   const personalPreferences = usePreferences(safeMode);
-  const pagePath = governanceTab
-    ? governancePath
-    : settingsTab
-      ? settingsPath
-      : path;
+  const projectTab = projectSection(path);
+  const pagePath = projectTab
+    ? projectsPath
+    : governanceTab
+      ? governancePath
+      : settingsTab
+        ? settingsPath
+        : path;
   const portfolioViews = useRef(new Map<string, PortfolioViewState>());
   const portfolioKey = workspaceId + route;
+  const lastPortfolioRoute = useRef(projectsPath);
+  const analysisFilters = useRef(new Map<string, ReportFilters>());
+  useEffect(() => {
+    if (projectTab === "portfolio") lastPortfolioRoute.current = route;
+  }, [projectTab, route]);
   const portfolioMemory = {
     initialState: portfolioViews.current.get(portfolioKey),
     remember: (state: PortfolioViewState) =>
@@ -184,26 +206,10 @@ export default function App({
   const projects = database.projects.filter(
     (project) => project.workspaceId === workspace.id,
   );
-  const closeMobileNav = () => {
-    setMobileNav(false);
-    window.requestAnimationFrame?.(() => mobileMenu.current?.focus());
-  };
-
-  useEffect(() => {
-    if (mobileNav) mobileClose.current?.focus();
-    const viewport = window.matchMedia?.("(max-width: 767px)");
-    const closeOnDesktop = () => {
-      if (!viewport?.matches) setMobileNav(false);
-    };
-    viewport?.addEventListener("change", closeOnDesktop);
-    return () => viewport?.removeEventListener("change", closeOnDesktop);
-  }, [mobileNav]);
-
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
-        mobileNav ||
         document.querySelector('[aria-modal="true"]')
       )
         return;
@@ -214,16 +220,16 @@ export default function App({
       }
       if (event.key === "Escape") {
         setSearchOpen(false);
-        setMobileNav(false);
         setNotificationsOpen(false);
       }
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [mobileNav]);
+  }, []);
   const selectWorkspace = (value: string) => {
     setWorkspaceId(value);
     if (!cloud) localStorage.setItem("symos-workspace", value);
+    lastPortfolioRoute.current = projectsPath;
     navigate("/app");
   };
   const completeOnboarding = async (profile: OnboardingProfile) => {
@@ -255,13 +261,9 @@ export default function App({
     navigate("/app");
     setTourOpen(true);
   };
-  const isProjectsPage = [
-    "/app/projects",
-    "/app/portfolio",
-    "/app/calendar",
-  ].includes(path);
+  const isProjectsPage = Boolean(projectTab);
   const projectId =
-    path === "/app/projects/new"
+    isProjectsPage || path === "/app/projects/new"
       ? undefined
       : path.match(/^\/app\/projects\/([^/]+)/)?.[1];
   const project = database.projects.find(
@@ -271,16 +273,14 @@ export default function App({
   const includesQuery = (value: string) => searchable(value).includes(query);
   const matches = query
     ? [
-        ...navigation.flatMap(({ links }) =>
-          links
-            .filter(({ label }) => includesQuery(label))
-            .map(({ label, path }) => ({
-              id: path,
-              name: label,
-              type: "Seção",
-              path,
-            })),
-        ),
+        ...searchDestinations
+          .filter(({ label }) => includesQuery(label))
+          .map(({ label, path }) => ({
+            id: path,
+            name: label,
+            type: "Seção",
+            path,
+          })),
         ...projects
           .filter((item) => includesQuery(`${item.name} ${item.description}`))
           .map((item) => ({
@@ -364,9 +364,8 @@ export default function App({
           ? "Criar novo projeto"
           : project
             ? project.name
-            : navigation
-                .flatMap((group) => group.links)
-                .find((link) => link.path === pagePath)?.label ||
+            : searchDestinations.find((link) => link.path === pagePath)
+                ?.label ||
               modules.find((m) => path === `/app/modules/${m.id}`)?.name ||
               "Página não encontrada";
 
@@ -385,42 +384,19 @@ export default function App({
   }
 
   return (
-    <div className={`os-shell ${sidebar ? "" : "os-collapsed"}`}>
-      <WorkspaceSidebar
-        groups={navigation}
-        moduleIds={workspace.moduleIds}
-        active={
-          isProjectsPage || project || path === "/app/projects/new"
-            ? "/app/projects"
-            : pagePath
-        }
-        expanded={sidebar}
-        mobileOpen={mobileNav}
-        mobileCloseRef={mobileClose}
-        onToggle={() => setSidebar((expanded) => !expanded)}
-        onClose={closeMobileNav}
-        navigate={navigate}
-        signOut={signOut}
-      />
-      <div
-        className="os-scrim"
-        data-open={mobileNav}
-        aria-hidden="true"
-        onClick={closeMobileNav}
-      />
-      <div
-        className="os-workspace"
-        ref={(element) => {
-          element?.toggleAttribute("inert", mobileNav);
-        }}
-      >
+    <div className="os-shell">
+      <div className="os-workspace">
         <WorkspaceTopBar
-          mobileMenu={mobileMenu}
-          mobileOpen={mobileNav}
-          toggleMobile={() => setMobileNav((open) => !open)}
+          navigation={navigation}
+          activePath={
+            project || path === projectsPath + "/new" ? projectsPath : pagePath
+          }
+          moduleIds={workspace.moduleIds}
+          signOut={signOut}
           workspaceId={workspace.id}
           workspaces={database.workspaces}
           selectWorkspace={selectWorkspace}
+          workspaceActions={workspaceActions}
           userName={currentUser.name}
           searchInput={searchInput}
           search={search}
@@ -448,7 +424,8 @@ export default function App({
                   </h1>
                   {descriptions[pagePath] && <p>{descriptions[pagePath]}</p>}
                 </div>
-                {(path === "/app" || isProjectsPage) && (
+                {((path === "/app" && projects.length > 0) ||
+                  projectTab === "portfolio") && (
                   <Button
                     data-tour="new-project"
                     variant="primary"
@@ -466,44 +443,68 @@ export default function App({
                 navigate={navigate}
               />
             )}
-            {isProjectsPage && (
-              <Portfolio
-                database={database}
-                projects={projects}
-                navigate={navigate}
-                initialView={
-                  path === "/app/calendar"
-                    ? "schedule"
-                    : path === "/app/portfolio"
-                      ? "table"
-                      : "cards"
+            {projectTab && (
+              <PageTabs
+                label="Seções de projetos"
+                options={projectTabs}
+                value={projectTab}
+                onChange={(next) =>
+                  navigate(
+                    next === "analysis"
+                      ? analysisPath
+                      : lastPortfolioRoute.current,
+                  )
                 }
-                initialClient={
-                  database.clients.find(
-                    (client) =>
-                      client.id === routeParams.get("client") &&
-                      client.workspaceId === workspace.id,
-                  )?.id
-                }
-                {...portfolioMemory}
-                remember={(state) => {
-                  const client = state.filters.client;
-                  if (
-                    path !== "/app/projects" ||
-                    !routeParams.has("client") ||
-                    client === routeParams.get("client")
-                  ) {
-                    portfolioMemory.remember(state);
-                    return;
-                  }
-                  const next = client
-                    ? `${path}?${new URLSearchParams({ client })}`
-                    : path;
-                  portfolioViews.current.set(workspaceId + next, state);
-                  replaceRoute(next);
-                }}
-                key={portfolioKey}
-              />
+              >
+                {projectTab === "analysis" ? (
+                  <Reports
+                    {...pageProps}
+                    initialFilters={analysisFilters.current.get(workspace.id)}
+                    remember={(filters) =>
+                      analysisFilters.current.set(workspace.id, filters)
+                    }
+                    key={workspace.id}
+                  />
+                ) : (
+                  <Portfolio
+                    database={database}
+                    projects={projects}
+                    navigate={navigate}
+                    initialView={
+                      path === "/app/calendar"
+                        ? "schedule"
+                        : path === "/app/portfolio"
+                          ? "table"
+                          : "cards"
+                    }
+                    initialClient={
+                      database.clients.find(
+                        (client) =>
+                          client.id === routeParams.get("client") &&
+                          client.workspaceId === workspace.id,
+                      )?.id
+                    }
+                    {...portfolioMemory}
+                    remember={(state) => {
+                      const client = state.filters.client;
+                      if (
+                        path !== "/app/projects" ||
+                        !routeParams.has("client") ||
+                        client === routeParams.get("client")
+                      ) {
+                        portfolioMemory.remember(state);
+                        return;
+                      }
+                      const next = client
+                        ? `${path}?${new URLSearchParams({ client })}`
+                        : path;
+                      portfolioViews.current.set(workspaceId + next, state);
+                      replaceRoute(next);
+                    }}
+                    key={portfolioKey}
+                  />
+                )}
+              </PageTabs>
             )}
             {path === "/app/projects/new" && (
               <NewProject
@@ -537,7 +538,6 @@ export default function App({
               />
             )}
             {path === "/app/automations" && <Automations {...pageProps} />}
-            {path === "/app/reports" && <Reports {...pageProps} />}
             {settingsTab && (
               <SettingsPage
                 {...pageProps}

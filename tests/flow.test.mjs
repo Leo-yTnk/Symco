@@ -24,6 +24,9 @@ for (const key of [
   "navigator",
   "HTMLElement",
   "Element",
+  "Node",
+  "KeyboardEvent",
+  "getComputedStyle",
   "MouseEvent",
   "Event",
   "localStorage",
@@ -90,13 +93,8 @@ test("create a project and a task, then restore both after a new mount", async (
   );
   await click(button("Entrar no SymOS"));
   assert.equal(button("Tutorial"), undefined);
-  const sidebarToggle = document.querySelector('.os-sidebar-header button[aria-label="Recolher menu"]');
-  assert.match(sidebarToggle.parentElement.textContent, /by Symco/);
-  await click(sidebarToggle);
-  assert.equal(sidebarToggle.getAttribute("aria-expanded"), "false");
-  assert.equal(sidebarToggle.getAttribute("aria-label"), "Expandir menu");
-  await click(sidebarToggle);
-  assert.equal(sidebarToggle.getAttribute("aria-expanded"), "true");
+  assert.match(document.querySelector(".os-nav-brand").textContent, /by Symco/);
+  assert.equal(document.querySelector('nav[aria-label="Navegação principal"] button[aria-current="page"]').textContent, "Visão GeralInício");
   assert.match(document.body.textContent, /Workspace Teste/);
   await click(button("Novo projeto"));
   assert.match(document.body.textContent, /Criar novo projeto/);
@@ -153,7 +151,12 @@ test("create a project and a task, then restore both after a new mount", async (
     document.querySelector(".os-project-summary")?.textContent,
     /100%/,
   );
-  await click(button("Configurações"));
+  await click(document.querySelector('[aria-label="Opções do workspace"]'));
+  await click(
+    [...document.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent.trim() === "Configurações",
+    ),
+  );
   await click(button("Tutorial"));
   assert.match(document.body.textContent, /Comece pela visão geral/);
   for (let step = 0; step < 4; step++) await click(button("Próximo"));
@@ -176,11 +179,16 @@ test("a fresh workspace opens without examples", async () => {
   await click(button("Continuar"));
   await input(document.querySelector(".os-field-stack input"), "Workspace Teste");
   await click(button("Entrar no SymOS"));
-  assert.match(document.body.textContent, /Nenhum projeto ainda/);
+  assert.match(document.body.textContent, /Crie seu primeiro projeto/);
   assert.doesNotMatch(document.body.textContent, /Maionese Popular/);
   assert.equal(button("Página inicial"), undefined);
   assert.equal(button("Tutorial"), undefined);
-  await click(button("Configurações"));
+  await click(document.querySelector('[aria-label="Opções do workspace"]'));
+  await click(
+    [...document.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent.trim() === "Configurações",
+    ),
+  );
   await click(button("Página inicial"));
   await click(button("Voltar ao workspace"));
   assert.match(document.body.textContent, /Visão Geral/);

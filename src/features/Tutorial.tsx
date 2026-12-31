@@ -23,13 +23,10 @@ export function Tutorial({
       text: "Os números são calculados a partir dos projetos. Assim, cada tarefa concluída atualiza o progresso e os indicadores.",
     },
     {
-      target:
-        window.innerWidth < 768
-          ? '[data-tour="mobile-menu"]'
-          : '[data-tour="projects"]',
+      target: '[data-tour="projects"]',
       route: "/app",
       title: "Explore seus projetos",
-      text: "Na página Projetos, alterne entre cards, tabela e cronograma. Os filtros ajudam a encontrar os projetos que você quer acompanhar.",
+      text: "Em Projetos, alterne entre cartões, tabela e cronograma no Portfólio. A aba Análise reúne os indicadores e a exportação.",
     },
     {
       target: '[data-tour="new-project"]',
@@ -44,7 +41,9 @@ export function Tutorial({
       text: "A busca local encontra projetos, tarefas, clientes, documentos e pessoas. Use Ctrl ou ⌘ + K para abri-la.",
     },
     {
-      target: '[data-tour="project-tabs"]',
+      target: projectId
+        ? '[data-tour="project-tabs"]'
+        : '[data-tour="projects"]',
       route: projectId ? `/app/projects/${projectId}` : "/app/projects",
       title: "Execute e preserve decisões",
       text: "No projeto, edite tarefas, mova cards no Kanban, registre comentários, riscos e decisões. O histórico acompanha as mudanças.",

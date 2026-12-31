@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { Select } from "../components/os/Dropdown";
 import { EditRecordActions } from "../components/os/Dropdown";
 import {
   GovernanceRecordEditor,
@@ -13,6 +15,7 @@ import type { PageProps } from "./workspaceUi";
 
 export const governancePath = "/app/governance";
 const sections = {
+  pending: "Pendências",
   quality: "Qualidade",
   approvals: "Aprovações",
   risks: "Riscos",
@@ -21,7 +24,7 @@ const sections = {
 type Section = keyof typeof sections;
 
 export function governanceSection(path: string): Section | undefined {
-  if (path === governancePath) return "quality";
+  if (path === governancePath) return "pending";
   return (Object.keys(sections) as Section[]).find(
     (section) =>
       path === `${governancePath}/${section}` || path === `/app/${section}`,
@@ -48,15 +51,126 @@ export function Governance({
       }}
       value={section}
       onChange={(next) => {
-        if (next !== section) navigate(`${governancePath}/${next}`);
+        if (next !== section)
+          navigate(
+            next === "pending" ? governancePath : `${governancePath}/${next}`,
+          );
       }}
     >
+      {section === "pending" && <Pending {...props} />}
       {section === "quality" && <Quality {...props} />}
       {section === "approvals" && <Approvals {...props} />}
       {(section === "risks" || section === "decisions") && (
         <Records key={section} section={section} {...props} />
       )}
     </PageTabs>
+  );
+}
+
+const pendingTypes = {
+  approvals: "Aprovação",
+  risks: "Risco crítico",
+  quality: "Plano de ação vencido",
+};
+
+function Pending({ database, projects, navigate }: PageProps) {
+  const [type, setType] = useState<"all" | keyof typeof pendingTypes>("all");
+  const [project, setProject] = useState("");
+  const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
+  const today = new Intl.DateTimeFormat("sv-SE").format(new Date());
+  const pending = [
+    ...database.approvals
+      .filter(({ status }) => status === "pending")
+      .map((record) => ({ ...record, section: "approvals" as const })),
+    ...database.risks
+      .filter(({ status, impact }) => status === "open" && impact === "high")
+      .map((record) => ({
+        ...record,
+        dueDate: undefined,
+        section: "risks" as const,
+      })),
+    ...(database.qualityRecords ?? [])
+      .filter(
+        ({ kind, status, dueDate }) =>
+          kind === "capa" && status !== "done" && dueDate && dueDate < today,
+      )
+      .map((record) => ({ ...record, section: "quality" as const })),
+  ]
+    .filter(
+      (item) =>
+        projectNames.has(item.projectId) &&
+        (type === "all" || item.section === type) &&
+        (!project || item.projectId === project),
+    )
+    .sort(
+      (a, b) =>
+        (a.dueDate || "9999").localeCompare(b.dueDate || "9999") ||
+        a.title.localeCompare(b.title, "pt-BR"),
+    );
+
+  return (
+    <section className="os-section os-pending" aria-label="Fila de pendências">
+      <div className="os-view-toolbar">
+        <Select
+          label="Tipo de pendência"
+          value={type}
+          onChange={setType}
+          options={[
+            { value: "all", label: "Todos os tipos" },
+            { value: "approvals", label: "Aprovações" },
+            { value: "risks", label: "Riscos críticos" },
+            { value: "quality", label: "Planos de ação vencidos" },
+          ]}
+        />
+        <Select
+          label="Projeto"
+          value={project}
+          onChange={setProject}
+          options={[
+            { value: "", label: "Todos os projetos" },
+            ...projects.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
+        />
+      </div>
+      {pending.length ? (
+        <ul className="os-grouped-list">
+          {pending.map((item) => (
+            <li key={item.section + item.id}>
+              <button
+                type="button"
+                onClick={() => navigate(`${governancePath}/${item.section}`)}
+              >
+                <span>
+                  <strong>{item.title}</strong>
+                  <small>
+                    {pendingTypes[item.section]} ·{" "}
+                    {projectNames.get(item.projectId)}
+                  </small>
+                </span>
+                {item.dueDate && (
+                  <time dateTime={item.dueDate}>
+                    {formatDate(item.dueDate)}
+                  </time>
+                )}
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="os-empty">
+          <h2>
+            {type === "all" && !project
+              ? "Tudo em dia"
+              : "Nenhuma pendência para estes filtros"}
+          </h2>
+          <p>
+            Aprovações pendentes, riscos críticos e planos de ação vencidos
+            aparecem aqui.
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 

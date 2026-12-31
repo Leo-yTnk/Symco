@@ -50,16 +50,18 @@ export function Portfolio({
   remember?: (state: PortfolioViewState) => void;
 }) {
   const [{ view, filters }, setState] = useState<PortfolioViewState>(
-    () => initialState ?? {
-      view: initialView,
-      filters: { ...emptyFilters, client: initialClient },
-    },
+    () =>
+      initialState ?? {
+        view: initialView,
+        filters: { ...emptyFilters, client: initialClient },
+      },
   );
   const update = (state: PortfolioViewState) => {
     setState(state);
     remember?.(state);
   };
-  const setFilters = (filters: PortfolioViewState["filters"]) => update({ view, filters });
+  const setFilters = (filters: PortfolioViewState["filters"]) =>
+    update({ view, filters });
   const activeCount = Object.keys(emptyFilters).filter(
     (key) => key !== "query" && filters[key as keyof typeof filters],
   ).length;
@@ -84,21 +86,22 @@ export function Portfolio({
   const set = (key: keyof typeof filters, value: string) =>
     setFilters({ ...filters, [key]: value });
   return (
-    <div className="os-section">
-      <div className="os-portfolio-toolbar">
-        <SegmentedControl
-          label="Visualização"
-          options={{ cards: "Cards", table: "Tabela", schedule: "Cronograma" }}
-          value={view}
-          onChange={(view) => update({ view, filters })}
-          wrap
-        />
-        <span className="os-muted" role="status">
-          {filtered.length} de {projects.length} projetos
-        </span>
-      </div>
+    <div className="os-portfolio">
       <FilterPanel
         activeCount={activeCount}
+        actions={
+          <SegmentedControl
+            label="Visualização"
+            options={{
+              cards: "Cartões",
+              table: "Tabela",
+              schedule: "Cronograma",
+            }}
+            value={view}
+            onChange={(view) => update({ view, filters })}
+            wrap
+          />
+        }
         search={
           <label className="os-search">
             <Search size={16} aria-hidden="true" />
@@ -152,10 +155,12 @@ export function Portfolio({
               onChange={(next) => set("status", next)}
               options={[
                 { value: "", label: "Todos" },
-                ...Object.entries(projectStatusLabels).map(([value, label]) => ({
-                  value,
-                  label,
-                })),
+                ...Object.entries(projectStatusLabels).map(
+                  ([value, label]) => ({
+                    value,
+                    label,
+                  }),
+                ),
               ]}
             />
           </label>
@@ -192,7 +197,8 @@ export function Portfolio({
                 ].map((value) => ({
                   value,
                   label:
-                    modules.find((module) => module.id === value)?.name || value,
+                    modules.find((module) => module.id === value)?.name ||
+                    value,
                 })),
               ]}
             />
@@ -244,21 +250,26 @@ export function Portfolio({
           </button>
         </div>
       </FilterPanel>
+      <div className="os-portfolio-count">
+        <span className="os-muted" role="status">
+          {filtered.length} de {projects.length} projetos
+        </span>
+      </div>
       {view === "schedule" ? (
         <Schedule database={database} projects={filtered} navigate={navigate} />
       ) : !filtered.length ? (
         <div className="os-empty">
-          <h2>{projects.length ? "Nenhum projeto encontrado" : "Nenhum projeto ainda"}</h2>
-          {projects.length ? (
-            <button className="os-button" onClick={() => setFilters(emptyFilters)}>
-              Limpar filtros
-            </button>
-          ) : (
+          <h2>
+            {projects.length
+              ? "Nenhum projeto encontrado"
+              : "Nenhum projeto ainda"}
+          </h2>
+          {projects.length > 0 && (
             <button
               className="os-button"
-              onClick={() => navigate("/app/projects/new")}
+              onClick={() => setFilters(emptyFilters)}
             >
-              Criar primeiro projeto
+              Limpar filtros
             </button>
           )}
         </div>
@@ -294,7 +305,11 @@ export function Portfolio({
                   onClick={() => navigate(`/app/projects/${item.id}`, item.id)}
                 >
                   <td>
-                    <button type="button" className="os-project-table-link" data-project-source={item.id}>
+                    <button
+                      type="button"
+                      className="os-project-table-link"
+                      data-project-source={item.id}
+                    >
                       <strong data-motion-part="title">{item.name}</strong>
                     </button>
                   </td>

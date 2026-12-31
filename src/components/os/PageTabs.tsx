@@ -14,6 +14,7 @@ export function PageTabs<Value extends string>({
   onChange,
   label,
   children,
+  actions,
   "data-tour": tour,
 }: {
   options: Record<Value, string>;
@@ -21,6 +22,7 @@ export function PageTabs<Value extends string>({
   onChange: (value: Value) => void;
   label: string;
   children: ReactNode;
+  actions?: ReactNode;
   "data-tour"?: string;
 }) {
   const id = useId();
@@ -76,43 +78,46 @@ export function PageTabs<Value extends string>({
 
   return (
     <>
-      <div className="os-page-tabs-scroll">
-        <div
-          className="os-page-tabs"
-          role="tablist"
-          aria-label={label}
-          data-tour={tour}
-          ref={track}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              setFocused(undefined);
-          }}
-        >
-          <span
-            ref={indicator}
-            className="os-page-tab-indicator"
-            aria-hidden="true"
-          />
-          {keys.map((key, index) => (
-            <button
-              key={key}
-              id={id + "-tab-" + key}
-              role="tab"
-              type="button"
-              aria-selected={key === value}
-              aria-controls={id + "-panel-" + key}
-              tabIndex={key === (focused ?? value) ? 0 : -1}
-              data-indicator-anchor={key === value}
-              onFocus={() => setFocused(key)}
-              onKeyDown={(event) => moveFocus(event, index)}
-              onClick={() => {
-                if (key !== value) onChange(key);
-              }}
-            >
-              {options[key]}
-            </button>
-          ))}
+      <div className="os-page-tabs-bar">
+        <div className="os-page-tabs-scroll">
+          <div
+            className="os-page-tabs"
+            role="tablist"
+            aria-label={label}
+            data-tour={tour}
+            ref={track}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setFocused(undefined);
+            }}
+          >
+            <span
+              ref={indicator}
+              className="os-page-tab-indicator"
+              aria-hidden="true"
+            />
+            {keys.map((key, index) => (
+              <button
+                key={key}
+                id={id + "-tab-" + key}
+                role="tab"
+                type="button"
+                aria-selected={key === value}
+                aria-controls={id + "-panel-" + key}
+                tabIndex={key === (focused ?? value) ? 0 : -1}
+                data-indicator-anchor={key === value}
+                onFocus={() => setFocused(key)}
+                onKeyDown={(event) => moveFocus(event, index)}
+                onClick={() => {
+                  if (key !== value) onChange(key);
+                }}
+              >
+                {options[key]}
+              </button>
+            ))}
+          </div>
         </div>
+        {actions && <div className="os-page-tabs-actions">{actions}</div>}
       </div>
       {keys.map((key) => (
         <div

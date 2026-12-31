@@ -69,16 +69,18 @@ export function Metric({
   value,
   tone = "blue",
 }: {
-  icon: ReactNode;
+  icon?: ReactNode;
   label: string;
   value: string | number;
   tone?: string;
 }) {
   return (
     <div className={`os-kpi tone-${tone}`}>
-      <span className="os-metric-icon" aria-hidden="true">
-        {icon}
-      </span>
+      {icon && (
+        <span className="os-metric-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       <span>{label}</span>
       <strong>{value}</strong>
     </div>
