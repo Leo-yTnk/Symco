@@ -199,7 +199,7 @@
 }
 .os-main {
   padding: var(--space-8) var(--gutter) var(--space-12);
-  max-width: 1520px;
+  max-width: 1320px;
   margin-inline: auto;
 }
 .os-page-header {

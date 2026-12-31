@@ -1,17 +1,19 @@
-import { Metric } from "../components/os/controls";
 import {
   ArrowRight,
-  CircleAlert,
   ChevronDown,
+  ChevronRight,
   Clock3,
-  FolderKanban,
-  Flag,
   ShieldCheck,
 } from "lucide-react";
 import type { Database, Project } from "../domain/model";
-import { formatDate, progress, userName } from "../domain/selectors";
+import {
+  formatDate,
+  progress,
+  projectClient,
+  stageName,
+  userName,
+} from "../domain/selectors";
 import { modules } from "../domain/catalog";
-import { ProjectCard } from "../components/os/ProjectCard";
 import { governancePath } from "./Governance";
 
 export function Dashboard({
@@ -45,26 +47,18 @@ export function Dashboard({
     {
       label: "Projetos ativos",
       value: projects.filter((item) => item.status === "active").length,
-      icon: FolderKanban,
-      tone: "blue",
     },
     {
       label: "Em aprovação",
       value: approvals.length,
-      icon: ShieldCheck,
-      tone: "amber",
     },
     {
       label: "Pendências críticas",
       value: critical.length,
-      icon: CircleAlert,
-      tone: "red",
     },
     {
       label: "Entregas da semana",
       value: due.length,
-      icon: Flag,
-      tone: "purple",
     },
   ];
   const activities = database.activities
@@ -144,23 +138,6 @@ export function Dashboard({
         </section>
       )}
       <div className="os-primary">
-        {projects.length > 0 && (
-          <div
-            className="os-kpis"
-            role="group"
-            aria-label="Indicadores do workspace"
-          >
-            {metrics.map(({ label, value, icon: Icon, tone }) => (
-              <Metric
-                key={label}
-                label={label}
-                value={value}
-                icon={<Icon size={19} />}
-                tone={tone}
-              />
-            ))}
-          </div>
-        )}
         <section className="os-section">
           {projects.length > 0 && (
             <div className="os-section-head">
@@ -176,16 +153,26 @@ export function Dashboard({
             </div>
           )}
           {projects.length ? (
-            <div className="os-card-grid">
+            <ul className="os-grouped-list">
               {projects.slice(0, 4).map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  database={database}
-                  project={project}
-                  navigate={navigate}
-                />
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    data-project-source={project.id}
+                    onClick={() =>
+                      navigate(`/app/projects/${project.id}`, project.id)
+                    }
+                  >
+                    <span>
+                      <strong data-motion-part="title">{project.name}</strong>
+                      <small>{projectClient(database, project)}</small>
+                    </span>
+                    <small>{stageName(database, project)}</small>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <div className="os-empty">
               <h2>Crie seu primeiro projeto</h2>
@@ -208,6 +195,19 @@ export function Dashboard({
           <summary>
             Detalhes do portfólio <ChevronDown size={16} aria-hidden="true" />
           </summary>
+          {projects.length > 0 && (
+            <dl
+              className="os-summary-strip"
+              aria-label="Indicadores do workspace"
+            >
+              {metrics.map(({ label, value }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <div className="os-dashboard-details">
             <section className="os-section os-methodology">
               <div className="os-section-head">
@@ -305,9 +305,9 @@ export function Dashboard({
           </div>
         </details>
       </div>
-      {projects.length > 0 && (
+      {(upcoming.length > 0 || activities.length > 0) && (
         <aside className="os-rail">
-          <section className="os-section">
+          <section className="os-dashboard-feed">
             <div className="os-section-head">
               <h2>Próximos marcos</h2>
             </div>
@@ -329,7 +329,7 @@ export function Dashboard({
               <p className="os-muted">Nenhum prazo próximo.</p>
             )}
           </section>
-          <section className="os-section">
+          <section className="os-dashboard-feed">
             <div className="os-section-head">
               <h2>Atividades recentes</h2>
             </div>

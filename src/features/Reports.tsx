@@ -221,8 +221,8 @@ export function Reports({
             ]}
           />
           <div className="os-report-grid">
-            {charts.map((chart, i) => (
-              <section className="os-section" key={chart.title}>
+            {charts.map((chart) => (
+              <section key={chart.title}>
                 <h2>{chart.title}</h2>
                 {chart.items.length ? (
                   <div
@@ -234,12 +234,11 @@ export function Reports({
                       chart.items.map((v) => `${v.label} ${v.value}`).join(", ")
                     }
                   >
-                    {chart.items.map((item, j) => (
+                    {chart.items.map((item) => (
                       <div className="os-chart-row" key={item.label}>
                         <span>{item.label}</span>
                         <div>
                           <span
-                            className={`chart-tone-${(i + j) % 4}`}
                             style={{
                               width: `${(item.value / Math.max(1, ...chart.items.map((v) => v.value))) * 100}%`,
                             }}

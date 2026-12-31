@@ -592,7 +592,7 @@ label.os-check input {
   gap: var(--space-3);
   width: 100%;
   min-height: var(--tap-size);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   color: var(--ink);
   background: transparent;
   border: 0;
@@ -610,6 +610,7 @@ label.os-check input {
 }
 .os-grouped-list small,
 .os-grouped-list time {
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .os-grouped-list time {
@@ -622,4 +623,20 @@ label.os-check input {
 .os-grouped-list button > strong {
   flex: 1;
   min-width: 0;
+}
+
+.os-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4);
+  margin: 0;
+  color: var(--muted);
+}
+.os-summary-strip dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

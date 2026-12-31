@@ -1,10 +1,24 @@
+.os-page-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.os-page-tabs-actions {
+  min-width: 0;
+  padding-block-end: var(--space-2);
+}
+
 .os-page-tabs-scroll {
+  flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: thin;
-  margin-bottom: var(--space-4);
-  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px
-    no-repeat;
 }
 .os-page-tabs {
   position: relative;
@@ -41,7 +55,7 @@
 .os-page-tab-indicator {
   position: absolute;
   inset: auto auto 0 0;
-  height: 3px;
+  height: 2px;
   width: var(--indicator-width, 0px);
   translate: var(--indicator-x, 0px) 0;
   border-radius: var(--radius-round);
@@ -59,7 +73,7 @@
   content: "";
   position: absolute;
   inset: auto var(--space-2) 0;
-  height: 3px;
+  height: 2px;
   border-radius: var(--radius-round);
   background: var(--blue);
 }

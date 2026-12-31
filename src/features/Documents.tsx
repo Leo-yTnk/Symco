@@ -58,6 +58,7 @@ export function Documents({
   const [owner, setOwner] = useState("");
   const [month, setMonth] = useState("");
   const [sort, setSort] = useState("recent");
+  const [showDetails, setShowDetails] = useState(false);
   const [group, setGroup] = useState("project");
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -132,39 +133,39 @@ export function Documents({
   }
   return (
     <>
-      <div className="os-portfolio-toolbar">
-        <div className="os-action-row">
-          <button
-            className="os-button primary"
-            disabled={!projects.length}
-            onClick={() => {
-              setCreating(true);
-              setUpload(false);
-              setError("");
-            }}
-          >
-            <Plus size={16} />
-            Novo documento
-          </button>
-          <button
-            className="os-button"
-            disabled={!projects.length}
-            onClick={() => {
-              setCreating(true);
-              setUpload(true);
-              setError("");
-            }}
-          >
-            <Upload size={16} />
-            Enviar arquivo
-          </button>
-        </div>
-      </div>
       <PageTabs
         label="Seções de documentos"
         options={documentViews}
         value={focused ? "library" : view}
         onChange={setView}
+        actions={
+          <div className="os-action-row">
+            <button
+              className="os-button primary"
+              disabled={!projects.length}
+              onClick={() => {
+                setCreating(true);
+                setUpload(false);
+                setError("");
+              }}
+            >
+              <Plus size={16} />
+              Novo documento
+            </button>
+            <button
+              className="os-button"
+              disabled={!projects.length}
+              onClick={() => {
+                setCreating(true);
+                setUpload(true);
+                setError("");
+              }}
+            >
+              <Upload size={16} />
+              Enviar arquivo
+            </button>
+          </div>
+        }
       >
         {view === "categories" && !focused ? (
           <ul className="os-grouped-list os-category-list">
@@ -369,66 +370,80 @@ export function Documents({
                       Limpar filtros
                     </button>
                   </div>
-                </FilterPanel>
-                <div className="os-board-toolbar">
-                  <Select
-                    label="Agrupar documentos"
-                    value={group}
-                    onChange={(nextValue) => {
-                      setGroup(nextValue);
-                      setCollapsed([]);
-                    }}
-                    options={[
-                      { value: "project", label: "Por projeto" },
-                      { value: "category", label: "Por pasta" },
-                      { value: "none", label: "Sem agrupamento" },
-                    ]}
-                  />
-                  <Select
-                    label="Ordenar documentos"
-                    value={sort}
-                    onChange={(nextValue) => setSort(nextValue)}
-                    options={[
-                      { value: "recent", label: "Mais recentes" },
-                      { value: "name", label: "Nome A–Z" },
-                    ]}
-                  />
-                  <button
-                    className="os-button"
-                    onClick={() =>
-                      exportCsv("documentos.csv", [
-                        [
-                          "Documento",
-                          "Projeto",
-                          "Tipo",
-                          "Versão",
-                          "Responsável",
-                          "Status",
-                        ],
-                        ...filtered
-                          .filter(
-                            (d) => !selected.length || selected.includes(d.id),
-                          )
-                          .map((d) => [
-                            d.title,
-                            projectName(d.projectId),
-                            d.type,
-                            d.version || "1.0",
-                            userName(database, d.createdBy),
-                            states[d.status || "draft"],
-                          ]),
-                      ])
-                    }
-                  >
-                    <Download size={15} />
-                    Exportar {selected.length ? `(${selected.length})` : ""}
-                  </button>
-                  {selected.length > 0 && (
-                    <button className="os-link" onClick={() => setSelected([])}>
-                      Limpar seleção
+                  <div className="os-document-display-options">
+                    <label className="os-document-details-option">
+                      <input
+                        type="checkbox"
+                        checked={showDetails}
+                        onChange={(event) =>
+                          setShowDetails(event.target.checked)
+                        }
+                      />
+                      Mostrar colunas de detalhes
+                    </label>
+                    <Select
+                      label="Agrupar documentos"
+                      value={group}
+                      onChange={(nextValue) => {
+                        setGroup(nextValue);
+                        setCollapsed([]);
+                      }}
+                      options={[
+                        { value: "project", label: "Por projeto" },
+                        { value: "category", label: "Por pasta" },
+                        { value: "none", label: "Sem agrupamento" },
+                      ]}
+                    />
+                    <Select
+                      label="Ordenar documentos"
+                      value={sort}
+                      onChange={(nextValue) => setSort(nextValue)}
+                      options={[
+                        { value: "recent", label: "Mais recentes" },
+                        { value: "name", label: "Nome A–Z" },
+                      ]}
+                    />
+                    <button
+                      className="os-button"
+                      onClick={() =>
+                        exportCsv("documentos.csv", [
+                          [
+                            "Documento",
+                            "Projeto",
+                            "Tipo",
+                            "Versão",
+                            "Responsável",
+                            "Status",
+                          ],
+                          ...filtered
+                            .filter(
+                              (d) =>
+                                !selected.length || selected.includes(d.id),
+                            )
+                            .map((d) => [
+                              d.title,
+                              projectName(d.projectId),
+                              d.type,
+                              d.version || "1.0",
+                              userName(database, d.createdBy),
+                              states[d.status || "draft"],
+                            ]),
+                        ])
+                      }
+                    >
+                      <Download size={15} />
+                      Exportar {selected.length ? `(${selected.length})` : ""}
                     </button>
-                  )}
-                </div>
+                    {selected.length > 0 && (
+                      <button
+                        className="os-link"
+                        onClick={() => setSelected([])}
+                      >
+                        Limpar seleção
+                      </button>
+                    )}
+                  </div>
+                </FilterPanel>
                 {!filtered.length ? (
                   <Empty />
                 ) : (
@@ -455,7 +470,10 @@ export function Documents({
                         }
                       >
                         <div className="os-table-scroll">
-                          <table className="os-table os-sheet-table">
+                          <table
+                            className="os-table os-sheet-table"
+                            data-detail-columns={showDetails}
+                          >
                             <thead>
                               <tr>
                                 <th>
@@ -485,13 +503,13 @@ export function Documents({
                                   />
                                 </th>
                                 <th>Documento</th>
-                                <th>Projeto</th>
-                                <th>Tipo</th>
-                                <th>Versão</th>
-                                <th>Responsável</th>
-                                <th>Atualização</th>
+                                <th hidden={!showDetails}>Projeto</th>
+                                <th hidden={!showDetails}>Tipo</th>
+                                <th hidden={!showDetails}>Versão</th>
+                                <th hidden={!showDetails}>Responsável</th>
+                                <th hidden={!showDetails}>Atualização</th>
                                 <th>Status</th>
-                                <th>Aprovação</th>
+                                <th hidden={!showDetails}>Aprovação</th>
                                 <th>Ações</th>
                               </tr>
                             </thead>
@@ -561,7 +579,7 @@ export function Documents({
                                             </span>
                                           </button>
                                         </td>
-                                        <td>
+                                        <td hidden={!showDetails}>
                                           <button
                                             className="os-link"
                                             onClick={() =>
@@ -573,16 +591,18 @@ export function Documents({
                                             {projectName(d.projectId)}
                                           </button>
                                         </td>
-                                        <td>
+                                        <td hidden={!showDetails}>
                                           <span className="os-badge">
                                             {d.type}
                                           </span>
                                         </td>
-                                        <td>v{d.version || "1.0"}</td>
-                                        <td>
+                                        <td hidden={!showDetails}>
+                                          v{d.version || "1.0"}
+                                        </td>
+                                        <td hidden={!showDetails}>
                                           {userName(database, d.createdBy)}
                                         </td>
-                                        <td>
+                                        <td hidden={!showDetails}>
                                           {formatDate(
                                             d.updatedAt || d.createdAt,
                                           )}
@@ -594,7 +614,7 @@ export function Documents({
                                             {states[d.status || "draft"]}
                                           </Badge>
                                         </td>
-                                        <td>
+                                        <td hidden={!showDetails}>
                                           <Badge
                                             state={`status-${d.approvalStatus || "pending"}`}
                                           >

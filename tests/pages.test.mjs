@@ -200,6 +200,16 @@ test("all prototype workspace pages render and documents can be created, filtere
   await click([...document.querySelectorAll(".os-category-list button")].find((item) => item.textContent.includes("Formulação")));
   assert.equal(button("Biblioteca").getAttribute("aria-selected"), "true");
   await click(button("Ver todos os documentos"));
+  const detailsColumn = [...document.querySelectorAll(".os-sheet-table th")].find(
+    (column) => column.textContent === "Versão",
+  );
+  assert.equal(detailsColumn.hidden, true);
+  await click(button("Filtros"));
+  const detailsToggle = document.querySelector('.os-document-details-option input');
+  await click(detailsToggle);
+  assert.equal(detailsColumn.hidden, false);
+  await click(detailsToggle);
+  await click(button("Filtros"));
   const before = db().attachments.length;
   await click(button("Novo documento"));
   await input(

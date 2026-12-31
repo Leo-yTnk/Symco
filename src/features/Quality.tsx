@@ -1,16 +1,10 @@
 import { Select, EditRecordActions } from "../components/os/Dropdown";
 import { Badge } from "../components/os/controls";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import type { QualityRecord } from "../domain/model";
 import { formatDate, userName } from "../domain/selectors";
-import {
-  Empty,
-  Metrics,
-  Modal,
-  RecentActivity,
-  type PageProps,
-} from "./workspaceUi";
+import { Metrics, Modal, RecentActivity, type PageProps } from "./workspaceUi";
 const kinds = {
   audit: "Auditorias",
   nonconformity: "Não conformidades",
@@ -41,31 +35,8 @@ export function Quality(props: PageProps) {
       `${r.title} ${r.description}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
-    <div className="os-board-layout">
+    <div className="os-quality-workspace">
       <div>
-        <Metrics
-          items={[
-            {
-              label: "Auditorias em aberto",
-              value: records.filter(
-                (r) => r.kind === "audit" && r.status !== "done",
-              ).length,
-            },
-            {
-              label: "Não conformidades",
-              value: records.filter(
-                (r) => r.kind === "nonconformity" && r.status !== "done",
-              ).length,
-            },
-            {
-              label: "CAPAs concluídos",
-              value: records.filter(
-                (r) => r.kind === "capa" && r.status === "done",
-              ).length,
-            },
-            { label: "Riscos abertos", value: risks.length },
-          ]}
-        />
         <div className="os-portfolio-toolbar">
           <div className="os-filters">
             <label>
@@ -101,82 +72,74 @@ export function Quality(props: PageProps) {
             Novo registro
           </button>
         </div>
-        <div className="os-quality-grid">
-          {Object.entries(kinds).map(([kind, label]) => (
-            <section className="os-section" key={kind}>
-              <div className="os-section-head">
-                <h2>{label}</h2>
-                <small>
-                  {rows.filter((r) => r.kind === kind).length} registros
-                </small>
-              </div>
-              {rows.some((r) => r.kind === kind) ? (
-                <div className="os-table-scroll">
-                  <table className="os-table os-quality-table">
-                    <thead>
-                      <tr>
-                        <th>Registro</th>
-                        <th>Prazo</th>
-                        <th>Status</th>
-                        <th>Ações</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows
-                        .filter((r) => r.kind === kind)
-                        .map((r) => (
-                          <EditRecordActions
-                            key={r.id}
-                            title={r.title}
-                            edit={() => {
-                              setEditing(r);
-                              setError("");
-                            }}
-                            remove={() => {
-                              actions.deleteQuality(r.id);
-                            }}
-                          >
-                            {(events, trigger) => (
-                              <tr {...events}>
-                                <td>
-                                  <button
-                                    className="os-link"
-                                    onClick={() => {
-                                      setEditing(r);
-                                      setError("");
-                                    }}
-                                  >
-                                    {r.title}
-                                  </button>
-                                  <small>
-                                    {
-                                      projects.find((p) => p.id === r.projectId)
-                                        ?.name
-                                    }{" "}
-                                    · {userName(database, r.ownerId)}
-                                  </small>
-                                </td>
-                                <td>{formatDate(r.dueDate)}</td>
-                                <td>
-                                  <Badge
-                                    state={`status-${r.status === "done" ? "approved" : "draft"}`}
-                                  >
-                                    {states[r.status]}
-                                  </Badge>
-                                </td>
-                                <td>{trigger}</td>
-                              </tr>
-                            )}
-                          </EditRecordActions>
-                        ))}
-                    </tbody>
-                  </table>
+        <div className="os-quality-groups">
+          {Object.entries(kinds).map(([kind, label]) => {
+            const group = rows.filter((record) => record.kind === kind);
+            return (
+              <section className="os-section os-quality-group" key={kind}>
+                <div className="os-section-head">
+                  <h2>{label}</h2>
+                  <small>
+                    {group.length}{" "}
+                    {group.length === 1 ? "registro" : "registros"}
+                  </small>
                 </div>
-              ) : (
-                <Empty text={`Sem ${label.toLowerCase()}`} />
-              )}
-            </section>
-          ))}
+                {group.length ? (
+                  <ul className="os-quality-list">
+                    {group.map((record) => {
+                      const edit = () => {
+                        setEditing(record);
+                        setError("");
+                      };
+                      return (
+                        <EditRecordActions
+                          key={record.id}
+                          title={record.title}
+                          edit={edit}
+                          remove={() => {
+                            actions.deleteQuality(record.id);
+                          }}
+                        >
+                          {(events, trigger) => (
+                            <li {...events}>
+                              <button
+                                className="os-quality-record"
+                                type="button"
+                                onClick={edit}
+                              >
+                                <strong>{record.title}</strong>
+                                <small>
+                                  {
+                                    projects.find(
+                                      (p) => p.id === record.projectId,
+                                    )?.name
+                                  }{" "}
+                                  · {userName(database, record.ownerId)}
+                                </small>
+                              </button>
+                              <span className="os-quality-meta">
+                                <Badge
+                                  state={`status-${record.status === "done" ? "approved" : "draft"}`}
+                                >
+                                  {states[record.status]}
+                                </Badge>
+                                <time dateTime={record.dueDate}>
+                                  {formatDate(record.dueDate)}
+                                </time>
+                              </span>
+                              {trigger}
+                            </li>
+                          )}
+                        </EditRecordActions>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="os-muted">Nenhum registro nesta seção.</p>
+                )}
+              </section>
+            );
+          })}
           <section className="os-section">
             <h2>Riscos de qualidade</h2>
             {risks.length ? (
@@ -195,12 +158,38 @@ export function Quality(props: PageProps) {
                 </button>
               ))
             ) : (
-              <Empty text="Sem riscos abertos" />
+              <p className="os-muted">Sem riscos abertos.</p>
             )}
           </section>
         </div>
       </div>
-      <aside className="os-rail">
+      <details className="os-compact-details os-quality-summary">
+        <summary>
+          Indicadores e atividade <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <Metrics
+          items={[
+            {
+              label: "Auditorias em aberto",
+              value: records.filter(
+                (r) => r.kind === "audit" && r.status !== "done",
+              ).length,
+            },
+            {
+              label: "Não conformidades",
+              value: records.filter(
+                (r) => r.kind === "nonconformity" && r.status !== "done",
+              ).length,
+            },
+            {
+              label: "CAPAs concluídos",
+              value: records.filter(
+                (r) => r.kind === "capa" && r.status === "done",
+              ).length,
+            },
+            { label: "Riscos abertos", value: risks.length },
+          ]}
+        />
         <RecentActivity {...props} />
         <section className="os-section">
           <h2>Prioridades</h2>
@@ -223,7 +212,7 @@ export function Quality(props: PageProps) {
             registros são locais ao navegador.
           </p>
         </section>
-      </aside>
+      </details>
       {(creating || editing) && (
         <Modal
           title={editing ? "Editar registro" : "Novo registro de qualidade"}

@@ -1,5 +1,6 @@
-import { Button, StatusSwitch } from "../components/os/controls";
+import { StatusSwitch } from "../components/os/controls";
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { PageTabs } from "../components/os/PageTabs";
 import { modules } from "../domain/catalog";
 import { type PageProps, Empty } from "./workspaceUi";
@@ -56,7 +57,11 @@ export function SettingsPage({
         setMessage("");
       }}
     >
-      <div className="os-settings-grid">
+      <div
+        className={
+          tab === "general" ? "os-settings-general" : "os-settings-grid"
+        }
+      >
         {tab === "preferences" ? (
           <PreferencesPage {...personalPreferences} safeMode={safeMode} />
         ) : tab === "general" ? (
@@ -84,35 +89,58 @@ export function SettingsPage({
                 <p className="os-muted">ID: {workspace.id}</p>
                 <button className="os-button primary">Salvar alterações</button>
               </form>
-              <h2>Membros da equipe</h2>
-              <div className="os-records">
-                {database.users
-                  .filter((u) => workspace.memberIds.includes(u.id))
-                  .map((u) => (
-                    <div key={u.id}>
-                      <strong>{u.name}</strong>
-                      <small>{u.email}</small>
-                    </div>
-                  ))}
-              </div>
             </section>
-            <section className="os-section">
-              <h2>Primeiros passos</h2>
-              <div className="os-settings-shortcuts">
-                <Button onClick={() => navigate(welcomePath)}>
-                  Página inicial
-                </Button>
-                <Button onClick={startTutorial}>Tutorial</Button>
-              </div>
-              <h2>Módulos do workspace</h2>
-              <ModuleSettings {...{ workspace, actions }} />
-              <h2>Dados e privacidade</h2>
+            <section
+              className="os-section"
+              aria-label="Organização do workspace"
+            >
+              <ul className="os-grouped-list">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`${settingsPath}/members`)}
+                  >
+                    <strong>Equipe</strong>
+                    <small>{workspace.memberIds.length}</small>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`${settingsPath}/modules`)}
+                  >
+                    <strong>Módulos</strong>
+                    <small>{workspace.moduleIds.length} ativos</small>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              </ul>
+            </section>
+            <section className="os-section" aria-label="Primeiros passos">
+              <ul className="os-grouped-list">
+                <li>
+                  <button type="button" onClick={() => navigate(welcomePath)}>
+                    <strong>Página inicial</strong>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={startTutorial}>
+                    <strong>Tutorial</strong>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              </ul>
+            </section>
+            <details className="os-compact-details">
+              <summary>Dados e privacidade</summary>
               <p className="os-muted">
                 Projetos, arquivos e configurações são salvos neste navegador.
                 Esta versão não oferece autenticação, compartilhamento entre
                 dispositivos ou permissões de servidor.
               </p>
-            </section>
+            </details>
           </>
         ) : tab === "members" ? (
           <section className="os-section">

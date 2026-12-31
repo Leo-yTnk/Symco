@@ -1,9 +1,18 @@
 .os-sidebar {
+  --navy: var(--rail-surface);
+  --nav-surface: var(--surface);
+  --navy-raised: var(--surface);
+  --nav-text: var(--ink-soft);
+  --nav-muted: var(--muted);
+  --nav-line: var(--line);
+  --nav-strong: var(--ink);
+  --nav-accent: var(--rail-accent);
   --sidebar-padding: 10px;
   --sidebar-icon: 20px;
   --sidebar-icon-inset: 12px;
   min-inline-size: 0;
   background: var(--navy);
+  border-inline-end: 1px solid var(--line);
   color: var(--nav-text);
   position: sticky;
   top: 0;
