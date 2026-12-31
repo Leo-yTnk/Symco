@@ -7,7 +7,7 @@
   background: var(--canvas);
 }
 .os-topbar {
-  --nav-island-padding: 1px;
+  --nav-island-padding: 2px;
   --nav-island-height: calc(
     var(--tap-size) + 2 * (var(--nav-island-padding) + 1px)
   );
@@ -26,7 +26,7 @@
   gap: var(--space-2);
   max-width: 1440px;
   margin-inline: auto;
-  padding: var(--space-3) var(--gutter) var(--space-2);
+  padding: var(--space-5) var(--gutter) var(--space-2);
 }
 .os-topbar-start {
   grid-area: start;
