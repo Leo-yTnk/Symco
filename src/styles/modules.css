@@ -495,7 +495,10 @@
   width: auto;
 }
 .os-sheet-table[data-detail-columns="false"] th:last-child {
-  width: 90px;
+  width: 108px;
+}
+.os-sheet-table[data-detail-columns="false"] td:last-child {
+  white-space: nowrap;
 }
 .os-sheet-table[data-detail-columns="false"] th:nth-child(8) {
   width: 130px;
@@ -505,6 +508,9 @@
 }
 .os-quality-group .os-section-head {
   margin-block-end: var(--space-2);
+}
+.os-quality-group .os-section-head h2 {
+  font-size: var(--text-md);
 }
 .os-quality-group .os-section-head small,
 .os-quality-meta time {
