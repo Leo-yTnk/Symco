@@ -29,7 +29,7 @@ export function Tutorial({
           : '[data-tour="projects"]',
       route: "/app",
       title: "Explore seus projetos",
-      text: "Na página Projetos, alterne entre cards, tabela e cronograma. Os filtros ajudam a encontrar os projetos que você quer acompanhar.",
+      text: "Em Projetos, alterne entre cartões, tabela e cronograma no Portfólio. A aba Análise reúne os indicadores e a exportação.",
     },
     {
       target: '[data-tour="new-project"]',

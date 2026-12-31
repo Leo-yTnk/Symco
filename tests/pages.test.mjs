@@ -658,10 +658,8 @@ test("personal preferences stay active across routes and can be restored", async
   await route("/app/settings");
   await click(button("Preferências"));
   assert.equal(location.hash, "#/app/settings/preferences");
-  assert.equal(
-    document.querySelector('nav [aria-current="page"]').textContent,
-    "Configurações",
-  );
+  assert.equal(document.querySelector("h1").textContent, "Configurações");
+  assert.equal(button("Preferências").getAttribute("aria-selected"), "true");
   await click(document.querySelector('button[aria-label="Tema"]'));
   await click(button("Escuro"));
   await click(
