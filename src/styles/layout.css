@@ -243,7 +243,7 @@
   .os-shell.os-collapsed {
     display: block;
   }
-  .os-sidebar {
+  .os-shell .os-sidebar {
     position: fixed;
     width: min(290px, 85vw);
     translate: -100% 0;
