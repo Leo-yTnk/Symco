@@ -1,5 +1,7 @@
 import {
   BarChart3,
+  Boxes,
+  ChevronDown,
   ClipboardCheck,
   GraduationCap,
   LayoutDashboard,
@@ -12,7 +14,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import type { KeyboardEvent, RefObject } from "react";
+import { useEffect, useState, type KeyboardEvent, type RefObject } from "react";
 import { modules } from "../../domain/catalog";
 import { Button } from "./controls";
 import { useSelectionIndicator } from "./useSelectionIndicator";
@@ -54,6 +56,12 @@ export function WorkspaceSidebar({
 }) {
   const { track, indicator } = useSelectionIndicator(active);
   const enabledModules = modules.filter((item) => moduleIds.includes(item.id));
+  const [modulesOpen, setModulesOpen] = useState(() =>
+    active.startsWith("/app/modules/"),
+  );
+  useEffect(() => {
+    if (active.startsWith("/app/modules/")) setModulesOpen(true);
+  }, [active]);
 
   function keepFocus(event: KeyboardEvent<HTMLElement>) {
     if (!mobileOpen) return;
@@ -153,15 +161,33 @@ export function WorkspaceSidebar({
             aria-label="Módulos Symco"
             data-indicator-group
           >
-            <small className="os-nav-caption">Módulos Symco</small>
-            <div className="os-nav-list">
-              {enabledModules.map((module) =>
-                destination({
-                  label: module.name,
-                  path: "/app/modules/" + module.id,
-                  icon: moduleIcons[module.id] ?? LayoutDashboard,
-                }),
-              )}
+            <button
+              type="button"
+              className="os-sidebar-item os-modules-toggle"
+              aria-label="Módulos"
+              aria-expanded={modulesOpen}
+              aria-controls="workspace-modules"
+              title="Módulos"
+              onClick={() => setModulesOpen((open) => !open)}
+            >
+              <Boxes className="os-sidebar-item-icon" aria-hidden="true" />
+              <span className="os-sidebar-item-label">Módulos</span>
+              <ChevronDown
+                className="os-modules-chevron"
+                size={15}
+                aria-hidden="true"
+              />
+            </button>
+            <div id="workspace-modules" hidden={!modulesOpen}>
+              <div className="os-nav-list os-module-destinations">
+                {enabledModules.map((module) =>
+                  destination({
+                    label: module.name,
+                    path: "/app/modules/" + module.id,
+                    icon: moduleIcons[module.id] ?? LayoutDashboard,
+                  }),
+                )}
+              </div>
             </div>
           </nav>
         )}

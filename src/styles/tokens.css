@@ -22,10 +22,10 @@
   --ink: light-dark(#132a43, #f2f2f2);
   --ink-soft: light-dark(#304963, #d4d4d4);
   --muted: light-dark(#516780, #ababab);
-  --canvas: light-dark(#f1f5f9, #151515);
+  --canvas: light-dark(#f7f8fa, #151515);
   --surface: light-dark(#fff, #1e1e1e);
-  --surface-soft: light-dark(#f7f9fc, #252525);
-  --line: light-dark(#dce5ef, #3b3b3b);
+  --surface-soft: light-dark(#f1f3f6, #252525);
+  --line: light-dark(#dce1e7, #3b3b3b);
   --line-strong: light-dark(#9aadc2, #777777);
   --blue: light-dark(#155fb8, #8bc0ff);
   --blue-hover: light-dark(#104c99, #acd3ff);
@@ -71,7 +71,7 @@
   --sidebar-compact: 72px;
   --radius-sm: 6px;
   --radius: 12px;
-  --radius-card: 20px;
+  --radius-card: 16px;
   --radius-lg: 28px;
   --radius-round: 999px;
   --corner-shape: squircle;

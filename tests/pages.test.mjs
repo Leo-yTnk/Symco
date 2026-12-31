@@ -100,7 +100,7 @@ const db = () => JSON.parse(localStorage.getItem("symos-database-v2"));
 test("project snapshots follow the selected card on open and return", async () => {
   await mount();
   await route("/app/projects");
-  await click(button("Cards"));
+  await click(button("Cartões"));
   const search = document.querySelector('[aria-label="Buscar projetos"]');
   const projectName = db().projects[0].name;
   await input(search, projectName);
@@ -169,16 +169,24 @@ test("all prototype workspace pages render and documents can be created, filtere
     ["/app/calendar", "Projetos"],
     ["/app/governance", "Governança"],
     ["/app/automations", "Automações"],
-    ["/app/reports", "Relatórios"],
+    ["/app/reports", "Projetos"],
     ["/app/settings", "Configurações"],
   ]) {
     await route(path);
     assert.match(document.querySelector("h1").textContent, new RegExp(title));
-    assert.ok(document.querySelector(".os-section"));
+    assert.ok(document.querySelector(".os-section, .os-portfolio"));
   }
   await route("/app/calendar");
   assert.ok(button("Gantt"));
   await route("/app/portfolio");
+  assert.ok(document.querySelector(".os-table"));
+  const projectTabs = document.querySelector('[aria-label="Seções de projetos"]');
+  await click(button("Análise"));
+  assert.equal(location.hash, "#/app/projects/analysis");
+  assert.equal(document.querySelector('[aria-label="Seções de projetos"]'), projectTabs);
+  assert.ok(button("Exportar relatório"));
+  await click(button("Portfólio"));
+  assert.equal(location.hash, "#/app/portfolio");
   assert.ok(document.querySelector(".os-table"));
   await route("/app/projects");
   assert.ok(document.querySelector(".os-card-grid"));
@@ -188,6 +196,10 @@ test("all prototype workspace pages render and documents can be created, filtere
   assert.ok(button("Gantt"));
   assert.equal(document.querySelector("h1").textContent, "Projetos");
   await route("/app/documents");
+  await click(button("Categorias"));
+  await click([...document.querySelectorAll(".os-category-list button")].find((item) => item.textContent.includes("Formulação")));
+  assert.equal(button("Biblioteca").getAttribute("aria-selected"), "true");
+  await click(button("Ver todos os documentos"));
   const before = db().attachments.length;
   await click(button("Novo documento"));
   await input(
@@ -243,7 +255,10 @@ test("all prototype workspace pages render and documents can be created, filtere
 test("workspace governance keeps its navigation across tabs and accepts legacy links", async () => {
   await route("/app/governance");
   const tabs = document.querySelector('[aria-label="Seções de governança"]');
+  assert.equal(button("Pendências").getAttribute("aria-selected"), "true");
+  assert.ok(document.querySelector('[aria-label="Fila de pendências"]'));
   const quality = () => button("Qualidade");
+  await click(quality());
   assert.equal(quality().getAttribute("aria-selected"), "true");
   const approvals = [...tabs.querySelectorAll("button")].find((tab) =>
     tab.textContent.startsWith("Aprovações"),
@@ -296,6 +311,9 @@ test("the compact sidebar keeps route buttons and module icons available", async
   assert.ok(document.querySelector(".os-shell.os-collapsed"));
   const sidebar = document.getElementById("workspace-navigation");
   const projects = sidebar.querySelector('[aria-label="Projetos"]');
+  const modules = sidebar.querySelector('[aria-label="Módulos"]');
+  assert.equal(modules.getAttribute("aria-expanded"), "false");
+  await click(modules);
   const mod = sidebar.querySelector('[aria-label="SymProduct"]');
   assert.ok(projects.querySelector(".os-sidebar-item-icon"));
   assert.ok(mod.querySelector(".os-sidebar-item-icon"));

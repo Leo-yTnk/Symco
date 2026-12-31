@@ -1,7 +1,7 @@
-import { Bell, Menu, Search, X } from "lucide-react";
+import { Bell, Ellipsis, Menu, Search, X, type LucideIcon } from "lucide-react";
 import { useRef, type RefObject } from "react";
 import type { Database } from "../../domain/model";
-import { Select } from "./Dropdown";
+import { ActionMenu, Select } from "./Dropdown";
 import { Button } from "./controls";
 
 type SearchMatch = { id: string; path: string; name: string; type: string };
@@ -13,6 +13,7 @@ export function WorkspaceTopBar({
   workspaceId,
   workspaces,
   selectWorkspace,
+  workspaceActions,
   userName,
   searchInput,
   search,
@@ -31,6 +32,7 @@ export function WorkspaceTopBar({
   workspaceId: string;
   workspaces: Database["workspaces"];
   selectWorkspace: (id: string) => void;
+  workspaceActions: { label: string; path: string; icon: LucideIcon }[];
   userName: string;
   searchInput: RefObject<HTMLInputElement>;
   search: string;
@@ -68,6 +70,16 @@ export function WorkspaceTopBar({
           options={workspaces.map(({ id, name }) => ({
             value: id,
             label: name,
+          }))}
+        />
+        <ActionMenu
+          label="Opções do workspace"
+          icon={<Ellipsis size={18} aria-hidden="true" />}
+          items={workspaceActions.map(({ label, path, icon: Icon }) => ({
+            id: path,
+            label,
+            icon: <Icon size={17} aria-hidden="true" />,
+            run: () => navigate(path),
           }))}
         />
       </div>

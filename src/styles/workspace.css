@@ -14,10 +14,7 @@
   border: 1px solid var(--nav-line);
   border-radius: var(--radius-lg);
   corner-shape: var(--corner-shape);
-  background:
-    radial-gradient(ellipse 90% 150% at 100% 0%, var(--nav-glow), transparent 78%),
-    linear-gradient(115deg, var(--navy), var(--navy-raised));
-  box-shadow: var(--shadow-surface);
+  background: var(--navy);
   color: var(--nav-strong);
 }
 .os-dashboard-priority h2 {
@@ -37,19 +34,8 @@
   display: grid;
   justify-items: start;
   gap: var(--space-2);
-  padding: var(--space-4);
-  background: var(--navy);
-  border: 1px solid var(--nav-line);
-  border-radius: var(--radius-card);
-  corner-shape: var(--corner-shape);
+  padding-block: var(--space-2);
   overflow-wrap: anywhere;
-}
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .os-dashboard-priority-action {
-    background: color-mix(in srgb, var(--navy) var(--glass-opacity), transparent);
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
-  }
 }
 .os-dashboard-priority-action time {
   color: var(--nav-muted);
@@ -84,7 +70,12 @@
 .os-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
   margin-bottom: var(--space-5);
 }
 .os-section-head {
@@ -963,4 +954,22 @@
 .os-dashboard-details {
   display: grid;
   gap: var(--space-3);
+}
+
+.os-dashboard-empty {
+  grid-template-columns: minmax(0, 42rem);
+}
+.os-dashboard-empty .os-empty p {
+  margin-inline: auto;
+  max-width: 38ch;
+}
+.os-portfolio {
+  min-width: 0;
+}
+.os-portfolio > .os-table-scroll,
+.os-portfolio > .os-empty {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner-shape);
 }

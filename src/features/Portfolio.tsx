@@ -84,11 +84,11 @@ export function Portfolio({
   const set = (key: keyof typeof filters, value: string) =>
     setFilters({ ...filters, [key]: value });
   return (
-    <div className="os-section">
+    <div className="os-portfolio">
       <div className="os-portfolio-toolbar">
         <SegmentedControl
           label="Visualização"
-          options={{ cards: "Cards", table: "Tabela", schedule: "Cronograma" }}
+          options={{ cards: "Cartões", table: "Tabela", schedule: "Cronograma" }}
           value={view}
           onChange={(view) => update({ view, filters })}
           wrap
@@ -249,16 +249,9 @@ export function Portfolio({
       ) : !filtered.length ? (
         <div className="os-empty">
           <h2>{projects.length ? "Nenhum projeto encontrado" : "Nenhum projeto ainda"}</h2>
-          {projects.length ? (
+          {projects.length > 0 && (
             <button className="os-button" onClick={() => setFilters(emptyFilters)}>
               Limpar filtros
-            </button>
-          ) : (
-            <button
-              className="os-button"
-              onClick={() => navigate("/app/projects/new")}
-            >
-              Criar primeiro projeto
             </button>
           )}
         </div>

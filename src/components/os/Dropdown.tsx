@@ -425,6 +425,44 @@ export function Select<Value extends string>({
 }
 
 export type RecordAction = MenuItem & { run: () => void };
+
+export function ActionMenu({
+  label,
+  icon,
+  items,
+}: {
+  label: string;
+  icon: ReactNode;
+  items: RecordAction[];
+}) {
+  const menu = useDropdown();
+  const expanded = Boolean(menu.anchor && !menu.closing);
+  return (
+    <>
+      <Button
+        variant="icon"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={expanded}
+        aria-controls={expanded ? menu.id : undefined}
+        onClick={(event) => {
+          if (expanded) menu.close(true);
+          else menu.open({ element: event.currentTarget });
+        }}
+      >
+        {icon}
+      </Button>
+      {menu.anchor && (
+        <Dropdown
+          menu={menu}
+          items={items}
+          label={label}
+          onChoose={(id) => items.find((item) => item.id === id)?.run()}
+        />
+      )}
+    </>
+  );
+}
 type ContextEvents = {
   onContextMenu: (event: MouseEvent<HTMLElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
