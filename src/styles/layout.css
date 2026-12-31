@@ -7,7 +7,7 @@
   background: var(--canvas);
 }
 .os-topbar {
-  --nav-island-padding: 3px;
+  --nav-island-padding: 1px;
   --nav-island-height: calc(
     var(--tap-size) + 2 * (var(--nav-island-padding) + 1px)
   );
@@ -21,12 +21,12 @@
   min-height: var(--topbar-size);
   display: grid;
   grid-template-areas: "start search utilities";
-  grid-template-columns: minmax(0, 1fr) clamp(10rem, 16vw, 14rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(10rem, 16vw, 14rem) auto;
   align-items: center;
   gap: var(--space-2);
   max-width: 1440px;
   margin-inline: auto;
-  padding: var(--space-2) var(--gutter);
+  padding: var(--space-3) var(--gutter) var(--space-2);
 }
 .os-topbar-start {
   grid-area: start;
@@ -250,8 +250,7 @@
     scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
   .os-topbar-inner {
-    grid-template-areas: "project utilities" "search search";
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "project search utilities";
   }
   .os-project-select .os-button.os-select {
     padding-inline: var(--space-2);
@@ -260,6 +259,12 @@
     padding-block: var(--space-5)
       calc(var(--space-6) + var(--workspace-bottom-clearance));
     --panel-padding: var(--space-4);
+  }
+}
+@media (max-width: 519px) {
+  .os-topbar-inner {
+    grid-template-areas: "project utilities" "search search";
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 @media (max-width: 767px) and (max-height: 450px) {
