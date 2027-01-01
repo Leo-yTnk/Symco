@@ -17,6 +17,40 @@
   background: var(--canvas);
   padding-block-start: env(safe-area-inset-top, 0px);
 }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (mask-image: linear-gradient(black, transparent)) {
+  @media (not (prefers-reduced-transparency: reduce)) and (not (forced-colors: active)) {
+    :root:not([data-high-contrast="true"]) .os-topbar {
+      background: transparent;
+    }
+    :root:not([data-high-contrast="true"]) .os-topbar::before,
+    :root:not([data-high-contrast="true"]) .os-topbar::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 calc(-1 * var(--space-8));
+      pointer-events: none;
+    }
+    /* A light blur extends past the stronger, SVG-masked layer. */
+    :root:not([data-high-contrast="true"]) .os-topbar::before {
+      z-index: -2;
+      background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--canvas) 86%, transparent),
+        color-mix(in srgb, var(--canvas) 54%, transparent) 50%,
+        transparent
+      );
+      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(5px);
+      mask-image: linear-gradient(black 48%, transparent);
+    }
+    :root:not([data-high-contrast="true"]) .os-topbar::after {
+      z-index: -1;
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      mask: url("./topbar-blur.svg") center / 100% 100% no-repeat;
+    }
+  }
+}
+
 .os-topbar-inner {
   min-height: var(--topbar-size);
   display: grid;
@@ -63,7 +97,6 @@
   min-width: 0;
 }
 .os-topbar .os-search.os-nav-island {
-  background: var(--surface);
   padding-inline: var(--space-3);
 }
 .os-search {

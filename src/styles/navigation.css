@@ -7,6 +7,18 @@
   border-radius: var(--radius-round);
   padding: var(--nav-island-padding);
 }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media (not (prefers-reduced-transparency: reduce)) and (not (forced-colors: active)) {
+    :root:not([data-high-contrast="true"]) .os-nav-island {
+      --nav-glass-highlight: inset 0 1px 0 var(--glass-highlight);
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      border-color: var(--glass-border);
+      box-shadow: var(--nav-glass-highlight), var(--shadow-surface);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+    }
+  }
+}
 .os-primary-nav {
   grid-area: navigation;
   justify-self: start;
@@ -98,7 +110,7 @@
   .os-nav-track {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    box-shadow: var(--shadow-floating);
+    box-shadow: var(--nav-glass-highlight, 0 0 transparent), var(--shadow-floating);
   }
   .os-nav-track button {
     flex-direction: column;
