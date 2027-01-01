@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 100" preserveAspectRatio="none">
   <defs>
     <linearGradient id="fade" x2="0" y2="1">
-      <stop offset="0.26" stop-color="black"/>
-      <stop offset="0.42" stop-color="black" stop-opacity=".88"/>
-      <stop offset="0.59" stop-color="black" stop-opacity=".4"/>
-      <stop offset="0.78" stop-color="black" stop-opacity="0"/>
+      <stop offset="0.19" stop-color="black"/>
+      <stop offset="0.31" stop-color="black" stop-opacity=".93"/>
+      <stop offset="0.44" stop-color="black" stop-opacity=".75"/>
+      <stop offset="0.56" stop-color="black" stop-opacity=".5"/>
+      <stop offset="0.69" stop-color="black" stop-opacity=".25"/>
+      <stop offset="0.82" stop-color="black" stop-opacity=".07"/>
+      <stop offset="0.94" stop-color="black" stop-opacity="0"/>
     </linearGradient>
   </defs>
   <rect width="1" height="100" fill="url(#fade)"/>
