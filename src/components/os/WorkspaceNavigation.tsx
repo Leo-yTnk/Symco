@@ -18,8 +18,8 @@ export function WorkspaceNavigation({
 }) {
   const { track, indicator } = useSelectionIndicator(activePath);
   return (
-    <nav className="os-primary-nav" aria-label="Navegação principal">
-      <div className="os-nav-island os-nav-track" ref={track}>
+    <nav className="os-primary-nav" aria-label="Navega��o principal">
+      <div className="os-nav-track" ref={track}>
         <span className="os-nav-indicator" aria-hidden="true" ref={indicator} />
         {destinations.map(({ label, path, icon: Icon }) => {
           const active = path === activePath;

@@ -20,8 +20,6 @@
   }
 }
 .os-primary-nav {
-  grid-area: navigation;
-  justify-self: start;
   flex: none;
   min-width: 0;
   max-width: 100%;
@@ -29,6 +27,8 @@
 .os-nav-track {
   position: relative;
   isolation: isolate;
+  display: flex;
+  align-items: center;
   gap: 2px;
 }
 .os-nav-track button {
@@ -129,21 +129,11 @@
     width var(--duration-layout) var(--ease-layout),
     height var(--duration-layout) var(--ease-layout);
 }
-@media (max-width: 767px) {
-  .os-primary-nav {
-    position: fixed;
-    z-index: 1;
-    inset-inline: 0;
-    inset-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
-    width: max-content;
-    max-width: calc(100% - 2 * var(--space-3));
-    margin-inline: auto;
-  }
-  .os-nav-track {
-    box-shadow: var(--nav-glass-highlight, 0 0 transparent), var(--shadow-floating);
-  }
-}
 @media (forced-colors: active) {
+  .os-topbar-divider {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
   .os-nav-track button[aria-current="page"] {
     color: LinkText;
     outline: 1px solid LinkText;

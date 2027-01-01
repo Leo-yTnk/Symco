@@ -108,7 +108,7 @@ export function WorkspaceTopBar({
       id,
       label:
         id === workspaceId
-          ? `Workspace atual · ${name}`
+          ? `Workspace atual � ${name}`
           : `Trocar para ${name}`,
       icon: <Building2 size={17} aria-hidden="true" />,
       disabled: id === workspaceId,
@@ -133,8 +133,8 @@ export function WorkspaceTopBar({
   return (
     <header className="os-topbar">
       <div className="os-topbar-inner">
-        <div className="os-topbar-start">
-          <div className="os-nav-island os-project-select">
+        <div className="os-nav-island os-topbar-start">
+          <div className="os-project-select">
             <Select
               label="Projeto selecionado"
               disabled={!projects.length}
@@ -152,6 +152,7 @@ export function WorkspaceTopBar({
               ]}
             />
           </div>
+          <span className="os-topbar-divider" aria-hidden="true" />
           <WorkspaceNavigation
             destinations={navigation}
             activePath={activePath}
@@ -169,7 +170,7 @@ export function WorkspaceTopBar({
         />
         <div className="os-nav-island os-topbar-utilities">
           <ActionMenu
-            label="Módulos"
+            label="M�dulos"
             icon={<Boxes size={18} aria-hidden="true" />}
             current={
               activePath.startsWith("/app/modules/") ||
@@ -179,7 +180,7 @@ export function WorkspaceTopBar({
           />
           <Button
             variant="icon"
-            aria-label="Notificações"
+            aria-label="Notifica��es"
             aria-expanded={notificationsOpen}
             aria-controls="workspace-notifications"
             onClick={toggleNotifications}
@@ -321,7 +322,7 @@ function WorkspaceSearch({
           <p role="status">
             {value.trim()
               ? "Nenhum resultado encontrado."
-              : "Busque por seção, projeto, tarefa, cliente, documento ou pessoa."}
+              : "Busque por se��o, projeto, tarefa, cliente, documento ou pessoa."}
           </p>
         )}
       </div>

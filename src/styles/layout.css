@@ -71,14 +71,18 @@
 }
 .os-topbar-start {
   grid-area: start;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  justify-self: start;
+  gap: var(--space-1);
   min-width: 0;
+  max-width: 100%;
+}
+.os-topbar-divider {
+  flex: none;
+  inline-size: 1px;
+  block-size: 24px;
+  background: var(--line);
 }
 .os-project-select {
-  grid-area: project;
-  justify-self: start;
   flex: 0 1 11rem;
   min-width: 0;
   width: min(100%, 11rem);
@@ -274,23 +278,33 @@
 }
 @media (max-width: 1119px) {
   .os-topbar-inner {
-    grid-template-areas: "project search utilities" "navigation navigation navigation";
-  }
-  .os-topbar-start {
-    display: contents;
+    grid-template-areas: "start start" "search utilities";
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 @media (max-width: 767px) {
-  .os-shell {
+  .os-shell,
+  :root:has(.os-primary-nav) {
     --workspace-bottom-clearance: calc(
       64px + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px)
     );
   }
   :root:has(.os-primary-nav) {
-    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--workspace-bottom-clearance);
   }
   .os-topbar-inner {
-    grid-template-areas: "project search utilities";
+    grid-template-areas: "search utilities";
+  }
+  .os-topbar-start {
+    position: fixed;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    width: max-content;
+    max-width: calc(100% - 2 * var(--space-3));
+    margin-inline: auto;
+    justify-self: auto;
+    box-shadow: var(--shadow-floating);
   }
   .os-project-select .os-button.os-select {
     padding-inline: var(--space-2);
@@ -301,10 +315,24 @@
     --panel-padding: var(--space-4);
   }
 }
-@media (max-width: 519px) {
-  .os-topbar-inner {
-    grid-template-areas: "project utilities" "search search";
-    grid-template-columns: minmax(0, 1fr) auto;
+@media (max-width: 599px) {
+  .os-shell,
+  :root:has(.os-primary-nav) {
+    --workspace-bottom-clearance: calc(
+      64px + var(--tap-size) + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .os-topbar-start {
+    flex-direction: column;
+    border-radius: var(--radius);
+  }
+  .os-project-select {
+    flex: none;
+    width: 100%;
+  }
+  .os-topbar-divider {
+    inline-size: calc(100% - 2 * var(--space-2));
+    block-size: 1px;
   }
 }
 @media (max-width: 767px) and (max-height: 450px) {
