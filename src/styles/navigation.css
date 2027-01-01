@@ -80,12 +80,6 @@
   .os-nav-track button[data-hover-entry="right"] {
     --nav-hover-inset: 0 0 0 100%;
   }
-  .os-nav-track button[data-hover-entry="top"] {
-    --nav-hover-inset: 0 0 100% 0;
-  }
-  .os-nav-track button[data-hover-entry="bottom"] {
-    --nav-hover-inset: 100% 0 0 0;
-  }
   .os-nav-track button::before {
     content: "";
     position: absolute;

@@ -10,41 +10,27 @@ export type NavigationDestination = {
 
 type PointerPosition = { x: number; y: number; id: number };
 
-function hoverEntryEdge(
+function hoverEntrySide(
   event: PointerEvent<HTMLButtonElement>,
   previous: PointerPosition | null,
 ) {
   const { left, right, top, bottom } =
     event.currentTarget.getBoundingClientRect();
   const { clientX: x, clientY: y } = event;
+  let entryX = x;
+
   if (previous?.id === event.pointerId) {
-    // When a move crosses two edges, the later crossing enters the rectangle.
-    const horizontalEdge = previous.x < left ? "left" : "right";
-    const verticalEdge = previous.y < top ? "top" : "bottom";
-    const horizontalTime =
-      previous.x < left || previous.x > right
-        ? ((horizontalEdge === "left" ? left : right) - previous.x) /
-          (x - previous.x)
-        : -1;
-    const verticalTime =
-      previous.y < top || previous.y > bottom
-        ? ((verticalEdge === "top" ? top : bottom) - previous.y) /
-          (y - previous.y)
-        : -1;
-    if (horizontalTime >= 0 || verticalTime >= 0) {
-      return horizontalTime >= verticalTime ? horizontalEdge : verticalEdge;
+    if (previous.y < top || previous.y > bottom) {
+      // Project a diagonal entry onto the horizontal axis at the crossing.
+      const boundary = previous.y < top ? top : bottom;
+      const progress = (boundary - previous.y) / (y - previous.y);
+      entryX = previous.x + (x - previous.x) * progress;
+    } else if (previous.x < left || previous.x > right) {
+      entryX = previous.x;
     }
   }
 
-  const distances = {
-    left: x - left,
-    right: right - x,
-    top: y - top,
-    bottom: bottom - y,
-  };
-  return Object.entries(distances).reduce((nearest, edge) =>
-    edge[1] < nearest[1] ? edge : nearest,
-  )[0];
+  return entryX <= (left + right) / 2 ? "left" : "right";
 }
 
 export function WorkspaceNavigation({
@@ -88,7 +74,7 @@ export function WorkspaceNavigation({
               data-tour={path === "/app/projects" ? "projects" : undefined}
               onPointerEnter={(event) => {
                 if (event.pointerType === "touch" || event.buttons !== 0) return;
-                event.currentTarget.dataset.hoverEntry = hoverEntryEdge(
+                event.currentTarget.dataset.hoverEntry = hoverEntrySide(
                   event,
                   lastPointer.current,
                 );
