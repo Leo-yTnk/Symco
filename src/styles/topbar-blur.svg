@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 100" preserveAspectRatio="none">
   <defs>
     <linearGradient id="fade" x2="0" y2="1">
-      <stop offset="0.18" stop-color="black"/>
-      <stop offset="0.38" stop-color="black" stop-opacity=".88"/>
-      <stop offset="0.56" stop-color="black" stop-opacity=".4"/>
+      <stop offset="0.26" stop-color="black"/>
+      <stop offset="0.42" stop-color="black" stop-opacity=".88"/>
+      <stop offset="0.59" stop-color="black" stop-opacity=".4"/>
       <stop offset="0.78" stop-color="black" stop-opacity="0"/>
     </linearGradient>
   </defs>
