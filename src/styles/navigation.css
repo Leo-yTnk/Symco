@@ -73,8 +73,50 @@
   opacity: 1;
 }
 @media (hover: hover) {
+  .os-nav-track button {
+    --nav-hover-inset: 0 100% 0 0;
+    isolation: isolate;
+  }
+  .os-nav-track button[data-hover-entry="right"] {
+    --nav-hover-inset: 0 0 0 100%;
+  }
+  .os-nav-track button[data-hover-entry="top"] {
+    --nav-hover-inset: 0 0 100% 0;
+  }
+  .os-nav-track button[data-hover-entry="bottom"] {
+    --nav-hover-inset: 100% 0 0 0;
+  }
+  .os-nav-track button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: var(--surface-soft);
+    clip-path: inset(var(--nav-hover-inset) round var(--radius-round));
+    opacity: 0;
+    transition:
+      clip-path var(--duration-normal) var(--ease-layout),
+      opacity var(--duration-fast) var(--ease-out);
+  }
+  .os-nav-track button[aria-current="page"]::before {
+    background: color-mix(in srgb, var(--rail-accent) 10%, transparent);
+  }
+  .os-nav-track button:hover::before {
+    clip-path: inset(0 round var(--radius-round));
+    opacity: 1;
+  }
+  .os-nav-track button:not(:focus-visible) .os-nav-label {
+    clip-path: inset(var(--nav-hover-inset));
+    transition:
+      grid-template-columns var(--duration-layout) var(--ease-layout),
+      clip-path var(--duration-layout) var(--ease-layout),
+      opacity var(--duration-fast) var(--ease-out);
+  }
   .os-nav-track:not(:has(button:focus-visible)) button:hover .os-nav-label {
     grid-template-columns: 1fr;
+    clip-path: inset(0);
     opacity: 1;
   }
 }
@@ -86,6 +128,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .os-nav-label,
+  .os-nav-track button:not(:focus-visible) .os-nav-label,
+  .os-nav-track button::before,
   .os-nav-track .os-nav-indicator[data-ready] {
     transition: none;
   }
@@ -104,11 +148,6 @@
   button[aria-current="page"],
 .os-topbar-utilities button[aria-current="location"] {
   background: var(--surface-soft);
-}
-@media (hover: hover) {
-  .os-nav-track button:hover:not([aria-current]) {
-    background: var(--surface-soft);
-  }
 }
 .os-nav-indicator {
   position: absolute;
