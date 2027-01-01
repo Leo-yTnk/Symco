@@ -33,7 +33,9 @@ export function WorkspaceNavigation({
               onClick={() => navigate(path)}
             >
               <Icon size={19} aria-hidden="true" />
-              <span>{label}</span>
+              <span className="os-nav-label">
+                <span>{label}</span>
+              </span>
             </button>
           );
         })}

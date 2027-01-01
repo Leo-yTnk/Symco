@@ -34,9 +34,10 @@
 .os-nav-track button {
   position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  min-width: var(--tap-size);
   min-height: var(--tap-size);
   padding-inline: var(--space-3);
   border: 0;
@@ -53,6 +54,41 @@
 }
 .os-nav-track button svg {
   flex: none;
+}
+.os-nav-label {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-columns var(--duration-layout) var(--ease-layout),
+    opacity var(--duration-fast) var(--ease-out);
+}
+.os-nav-label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-indent: var(--space-1);
+}
+.os-nav-track button:focus-visible .os-nav-label {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .os-nav-track:not(:has(button:focus-visible)) button:hover .os-nav-label {
+    grid-template-columns: 1fr;
+    opacity: 1;
+  }
+}
+@media (hover: none) {
+  .os-nav-track:not(:has(button:focus-visible)) button[aria-current="page"] .os-nav-label {
+    grid-template-columns: 1fr;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-nav-label,
+  .os-nav-track .os-nav-indicator[data-ready] {
+    transition: none;
+  }
 }
 .os-nav-track button:active {
   scale: var(--press-scale);
@@ -93,35 +129,18 @@
     width var(--duration-layout) var(--ease-layout),
     height var(--duration-layout) var(--ease-layout);
 }
-@media (min-width: 1120px) and (max-width: 1359px) {
-  .os-nav-track button svg {
-    display: none;
-  }
-}
 @media (max-width: 767px) {
   .os-primary-nav {
     position: fixed;
     z-index: 1;
     inset-inline: 0;
     inset-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
-    width: min(28rem, calc(100% - 2 * var(--space-3)));
+    width: max-content;
+    max-width: calc(100% - 2 * var(--space-3));
     margin-inline: auto;
   }
   .os-nav-track {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     box-shadow: var(--nav-glass-highlight, 0 0 transparent), var(--shadow-floating);
-  }
-  .os-nav-track button {
-    flex-direction: column;
-    min-width: 0;
-    padding-block: 2px;
-    padding-inline: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: center;
-    line-height: 1.15;
-    font-size: clamp(0.6875rem, 3vw, 0.8125rem);
   }
 }
 @media (forced-colors: active) {
